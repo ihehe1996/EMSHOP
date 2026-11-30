@@ -1001,7 +1001,12 @@ layui.use(function(){
                     // 其它操作(uninstall / delete / install / upgrade)涉及结构性变化,仍走全量刷新
                     // 启停成功的提示用站内统一的 EmToast（layer.msg 的深色卡是 layui 默认皮肤）
                     if (action === 'enable' || action === 'disable') {
-                        EmToast.ok(res.msg || (action === 'enable' ? '插件已启用' : '插件已禁用'));
+                        if (action === 'enable') {
+                            EmToast.ok(res.msg || '插件已启用');
+                        } else {
+                            // 启用用绿色对勾，禁用用红色禁止图标，一眼能分清是启还是停
+                            EmToast.off(res.msg || '插件已禁用');
+                        }
                         applyToggleState(name, action === 'enable');
                     } else {
                         layui.layer.msg(res.msg || '操作成功');

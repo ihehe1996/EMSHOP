@@ -190,7 +190,11 @@ layui.use(['layer'], function () {
         if (act === 'enable' || act === 'disable') {
             postAction(act, name, function (ok) {
                 if (ok) {
-                    EmToast.ok(act === 'enable' ? '插件已启用' : '插件已禁用');
+                    if (act === 'enable') {
+                        EmToast.ok('插件已启用');
+                    } else {
+                        EmToast.off('插件已禁用');
+                    }
                     setTimeout(function () { location.reload(); }, 600);
                 }
             });

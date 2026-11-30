@@ -7,9 +7,10 @@
  * 提示（layer.msg 深色通知卡）：
  *   EmToast.ok('保存成功');            // 绿色对勾
  *   EmToast.err('安装失败：目录不可写'); // 红色叉
+ *   EmToast.off('插件已禁用');          // 红色禁止（停用类操作）
  *   EmToast.warn('该操作不可撤销');      // 琥珀感叹号
  *   EmToast.info('正在同步…');          // 灰色信息（默认）
- *   EmToast.msg(text, 'ok');           // 通用形式，kind 可传上面四种
+ *   EmToast.msg(text, 'ok');           // 通用形式，kind 可传上面五种
  *
  * 加载遮罩：
  *   var t = EmToast.loading();                        // 默认 shade 0.14、色 #0f1729、转圈样式
@@ -26,7 +27,7 @@
 (function (window) {
     'use strict';
 
-    var KINDS = { ok: 1, err: 1, warn: 1, info: 1 };
+    var KINDS = { ok: 1, err: 1, off: 1, warn: 1, info: 1 };
     var DEFAULT_SHADE = 0.14;
     var DEFAULT_SHADE_COLOR = '#0f1729';
 
@@ -76,6 +77,7 @@
 
         ok: function (text) { EmToast.msg(text, 'ok'); },
         err: function (text) { EmToast.msg(text, 'err'); },
+        off: function (text) { EmToast.msg(text, 'off'); },
         warn: function (text) { EmToast.msg(text, 'warn'); },
         info: function (text) { EmToast.msg(text, 'info'); },
 
