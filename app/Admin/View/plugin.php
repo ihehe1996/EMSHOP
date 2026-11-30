@@ -997,12 +997,14 @@ layui.use(function(){
             success: function(res) {
                 if (res.code === 0 || res.code === 200) {
                     csrfToken = (res.data && res.data.csrf_token) ? res.data.csrf_token : csrfToken;
-                    layui.layer.msg(res.msg || '操作成功');
                     // 启停只局部刷新当前卡片 + 计数,不重拉列表(避免页面闪动)
                     // 其它操作(uninstall / delete / install / upgrade)涉及结构性变化,仍走全量刷新
+                    // 启停成功的提示用站内统一的 EmToast（layer.msg 的深色卡是 layui 默认皮肤）
                     if (action === 'enable' || action === 'disable') {
+                        EmToast.ok(res.msg || (action === 'enable' ? '插件已启用' : '插件已禁用'));
                         applyToggleState(name, action === 'enable');
                     } else {
+                        layui.layer.msg(res.msg || '操作成功');
                         loadPlugins();
                     }
                     if (callback) callback();

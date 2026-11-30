@@ -22,11 +22,13 @@ $showSelfGoods = (int) ($lv['allow_self_goods'] ?? 0) === 1;
     <link rel="icon" href="<?= htmlspecialchars(site_favicon_href(), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="/content/static/lib/font-awesome-4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="/content/static/lib/layui-v2.13.5/layui/css/layui.css">
+    <link rel="stylesheet" href="/content/static/css/em-toast.css?v=<?= EM_VERSION ?>">
     <link rel="stylesheet" href="/content/static/user/css/user.css">
     <link rel="stylesheet" href="/content/static/merchant/css/merchant.css?v=<?= @filemtime(EM_ROOT . '/content/static/merchant/css/merchant.css') ?: time() ?>">
     <script src="/content/static/lib/jquery.min.3.5.1.js"></script>
     <script src="/content/static/lib/jquery.pjax.js"></script>
     <script src="/content/static/lib/layui-v2.13.5/layui/layui.js"></script>
+    <script src="/content/static/js/em-toast.js?v=<?= EM_VERSION ?>"></script>
 </head>
 <body>
 

@@ -190,7 +190,7 @@ layui.use(['layer'], function () {
         if (act === 'enable' || act === 'disable') {
             postAction(act, name, function (ok) {
                 if (ok) {
-                    layer.msg(act === 'enable' ? '已启用' : '已禁用', { icon: 1 });
+                    EmToast.ok(act === 'enable' ? '插件已启用' : '插件已禁用');
                     setTimeout(function () { location.reload(); }, 600);
                 }
             });
