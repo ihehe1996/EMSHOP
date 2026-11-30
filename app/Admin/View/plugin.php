@@ -442,11 +442,17 @@ layui.use(function(){
                 .text(isEnabled ? '生效中' : '未启用');
         }
         // 同步内存数组,保证切 filter / 后续重渲染时状态正确
+        var changed = null;
         for (var i = 0; i < allPlugins.length; i++) {
             if (allPlugins[i].name === name) {
                 allPlugins[i].is_enabled = isEnabled;
+                changed = allPlugins[i];
                 break;
             }
+        }
+        // 配置按钮是否可用取决于启用状态，启停后必须同步替换这一小块
+        if (changed && !changed.is_merchant) {
+            $card.find('.plugin-card__footer .plugin-card__action').replaceWith(buildActionHtml(changed));
         }
         renderStats();
     }
@@ -498,11 +504,43 @@ layui.use(function(){
         });
     }
 
-    function buildCard(p) {
+    // 卡片右下角主操作按钮（安装 / 更新 / 配置 / 售价）。
+    // 抽成独立函数：启停切换后只需替换这一小块，不用重绘整张卡片。
+    function buildActionHtml(p) {
         var isMerchant = !!p.is_merchant;
         var isInstalled = p.is_installed;
         var isEnabled = p.is_enabled;
         var hasSettings = !!p.setting_file && !isMerchant;
+        var hasUpdate = !!p.has_update && !!p.latest_version;
+        var marketId = parseInt(p.market_id || p.id || 0, 10) || 0;
+
+        if (isMerchant) {
+            return '<button class="plugin-card__action plugin-card__action--price" data-action="merchantPrice" data-name="' + escHtml(p.name) + '" data-market-id="' + escHtml(marketId) + '"><i class="fa fa-cny"></i> 设置售价</button>';
+        }
+        if (!isInstalled) {
+            return '<button class="plugin-card__action plugin-card__action--install" data-action="install" data-name="' + escHtml(p.name) + '"><i class="fa fa-download"></i> 安装</button>';
+        }
+        if (hasUpdate) {
+            if (p.latest_file_path) {
+                return '<button class="plugin-card__action plugin-card__action--update" data-action="update" data-name="' + escHtml(p.name) + '" data-file-path="' + escHtml(p.latest_file_path) + '" data-version="' + escHtml(p.latest_version || '') + '"><i class="fa fa-cloud-download"></i> 更新 v' + escHtml(p.latest_version || '') + '</button>';
+            }
+            // 未授权：中心只回了版本号、没给下载地址。展示版本，但不给一个点了必然失败的按钮
+            return '<span class="plugin-card__action plugin-card__action--update-locked" data-action="needLicense" data-name="' + escHtml(p.name) + '" data-version="' + escHtml(p.latest_version || '') + '"><i class="fa fa-cloud-download"></i> 更新 v' + escHtml(p.latest_version || '') + '</span>';
+        }
+        if (hasSettings) {
+            // 未启用时禁用配置入口：设置页里的配置项在未启用状态下不生效，
+            // 部分插件的设置页还依赖自身加载后才注册的类，进去只会报错。
+            return isEnabled
+                ? '<button class="plugin-card__action plugin-card__action--settings" data-action="settings" data-name="' + escHtml(p.name) + '"><i class="fa fa-gear"></i> 配置</button>'
+                : '<button class="plugin-card__action plugin-card__action--settings plugin-card__action--disabled" data-tip="请先启用插件后再配置"><i class="fa fa-gear"></i> 配置</button>';
+        }
+        return '<button class="plugin-card__action plugin-card__action--settings plugin-card__action--disabled" data-tip="该插件无需配置"><i class="fa fa-gear"></i> 配置</button>';
+    }
+
+    function buildCard(p) {
+        var isMerchant = !!p.is_merchant;
+        var isInstalled = p.is_installed;
+        var isEnabled = p.is_enabled;
         var hasUpdate = !!p.has_update && !!p.latest_version;
         var marketId = parseInt(p.market_id || p.id || 0, 10) || 0;
 
@@ -539,23 +577,7 @@ layui.use(function(){
             categoryHtml = '<span class="plugin-card__category">' + escHtml(p.category) + '</span>';
         }
 
-        var actionHtml = '';
-        if (isMerchant) {
-            actionHtml = '<button class="plugin-card__action plugin-card__action--price" data-action="merchantPrice" data-name="' + escHtml(p.name) + '" data-market-id="' + escHtml(marketId) + '"><i class="fa fa-cny"></i> 设置售价</button>';
-        } else if (!isInstalled) {
-            actionHtml = '<button class="plugin-card__action plugin-card__action--install" data-action="install" data-name="' + escHtml(p.name) + '"><i class="fa fa-download"></i> 安装</button>';
-        } else if (hasUpdate) {
-            if (p.latest_file_path) {
-                actionHtml = '<button class="plugin-card__action plugin-card__action--update" data-action="update" data-name="' + escHtml(p.name) + '" data-file-path="' + escHtml(p.latest_file_path) + '" data-version="' + escHtml(p.latest_version || '') + '"><i class="fa fa-cloud-download"></i> 更新 v' + escHtml(p.latest_version || '') + '</button>';
-            } else {
-                // 未授权：中心只回了版本号、没给下载地址。展示版本，但不给一个点了必然失败的按钮
-                actionHtml = '<span class="plugin-card__action plugin-card__action--update-locked" data-action="needLicense" data-name="' + escHtml(p.name) + '" data-version="' + escHtml(p.latest_version || '') + '"><i class="fa fa-cloud-download"></i> 更新 v' + escHtml(p.latest_version || '') + '</span>';
-            }
-        } else if (hasSettings) {
-            actionHtml = '<button class="plugin-card__action plugin-card__action--settings" data-action="settings" data-name="' + escHtml(p.name) + '"><i class="fa fa-gear"></i> 配置</button>';
-        } else {
-            actionHtml = '<button class="plugin-card__action plugin-card__action--settings plugin-card__action--disabled" data-tip="该插件无需配置"><i class="fa fa-gear"></i> 配置</button>';
-        }
+        var actionHtml = buildActionHtml(p);
 
         var footerLeftHtml = isMerchant
             ? '<span class="plugin-card__price"><i class="fa fa-cny"></i> ' + fmtMoney(p.retail_price) + '</span>'

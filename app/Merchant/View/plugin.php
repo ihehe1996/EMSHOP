@@ -144,7 +144,11 @@ $csrfToken = $csrfToken ?? Csrf::token();
                                 <button class="layui-btn layui-btn-normal" data-act="enable">启用</button>
                             <?php endif; ?>
                             <?php if ($hasSetting): ?>
-                                <button class="layui-btn layui-btn-primary" data-act="setting">配置</button>
+                                <?php if ($isEnabled): ?>
+                                    <button class="layui-btn layui-btn-primary" data-act="setting">配置</button>
+                                <?php else: ?>
+                                    <button class="layui-btn layui-btn-primary layui-btn-disabled" disabled title="请先启用插件后再配置">配置</button>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </div>
                     </div>
