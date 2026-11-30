@@ -176,6 +176,10 @@ Cache::init();
 // 加载模板辅助函数（提供 url_goods()、url_blog() 等模板函数）
 require_once EM_ROOT . '/app/helpers/template.php';
 
+// 加载插件状态辅助函数（plugin_enabled / plugin_installed / plugin_loaded 等）
+// 必须早于下面插件主文件的 include：插件在加载阶段就可能判断自己的启停状态。
+require_once EM_ROOT . '/app/helpers/plugin.php';
+
 // 商户（分站）上下文识别：提前到插件/模板加载之前，让后面能按商户 scope 隔离
 //   - 命中 /s/{slug}/ 模式会同步改写 $_SERVER['REQUEST_URI']/PATH_INFO，让 Dispatcher 按正常路径解析
 //   - 识别失败时按主站处理，不阻断请求
@@ -230,6 +234,9 @@ try {
                 Hooks::setActingPlugin((string) $pluginFile);
                 try {
                     include_once $pluginPath;
+                    // 登记"本次请求实际加载了谁"，供 plugin_loaded() 判断。
+                    // 与启用名单不同：文件损坏 / 加载抛错时这里不会被登记。
+                    \App\Support\PluginRuntime::markLoaded((string) $pluginFile);
                 } finally {
                     Hooks::setActingPlugin(null);
                 }

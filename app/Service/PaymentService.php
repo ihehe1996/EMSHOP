@@ -231,6 +231,7 @@ class PaymentService extends BaseService
             $file = EM_ROOT . '/content/plugin/' . $r['name'] . '/' . $r['main_file'];
             if (is_file($file)) {
                 include_once $file;
+                \App\Support\PluginRuntime::markLoaded((string) $r['name']);
             }
         }
 

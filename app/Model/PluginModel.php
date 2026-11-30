@@ -225,11 +225,13 @@ final class PluginModel extends Model
     /**
      * 取指定 scope 下已启用的插件名列表。
      *
+     * scope 省略时取当前请求作用域（见 currentScope()）。
+     *
      * @return array<int, string>
      */
-    public function getEnabledNames(string $scope): array
+    public function getEnabledNames(?string $scope = null): array
     {
-        $raw = $this->readEnabledRaw($scope);
+        $raw = $this->readEnabledRaw($this->resolveScope($scope));
         if ($raw === '') return [];
         $names = array_map('trim', explode(',', $raw));
         return array_values(array_filter($names, fn ($n) => $n !== ''));
@@ -292,6 +294,29 @@ final class PluginModel extends Model
         return $id > 0 ? $id : 0;
     }
 
+    /**
+     * 当前请求的作用域标识：主站 = 'main'，商户站 = 'merchant_{id}'。
+     *
+     * 作用域由请求入口写入 $GLOBALS['__em_current_scope']；CLI、安装向导等
+     * 没有入口上下文的场景按主站处理。插件判断启停不用自己读这个全局，
+     * 直接省略 isEnabled() / isInstalled() 的 scope 参数即可。
+     */
+    public function currentScope(): string
+    {
+        $scope = trim((string) ($GLOBALS['__em_current_scope'] ?? 'main'));
+        if ($scope === 'main') return 'main';
+        return $this->parseMerchantScope($scope) > 0 ? $scope : 'main';
+    }
+
+    /**
+     * scope 参数缺省（null / 空串）时回落到 currentScope()。
+     */
+    private function resolveScope(?string $scope): string
+    {
+        $scope = $scope === null ? '' : trim($scope);
+        return $scope === '' ? $this->currentScope() : $scope;
+    }
+
     // -----------------------------------------------------------------
     // 启停 / 状态
     // -----------------------------------------------------------------
@@ -342,8 +367,12 @@ final class PluginModel extends Model
 
     /**
      * 该插件在指定 scope 下是否启用(在 enabled 列表里)。
+     *
+     * scope 省略时取当前请求作用域。这里只看**显式启用名单**：商户站继承
+     * 主站的系统插件（支付 / 商品类型 / 共享店铺）不在商户自己的名单里，
+     * 那种场景用 getRuntimeNames() 或 plugin_loaded() 判断。
      */
-    public function isEnabled(string $name, string $scope): bool
+    public function isEnabled(string $name, ?string $scope = null): bool
     {
         return in_array($name, $this->getEnabledNames($scope), true);
     }
@@ -352,10 +381,11 @@ final class PluginModel extends Model
      * 该插件在指定 scope 下是否"已安装"。
      *
      * 主站:磁盘有目录视为已装;
-     * 商户:em_app_purchase 有 (merchant_id, name, 'plugin') 记录视为已装。
+     * 商户:em_app_purchase 有 (merchant_id, app_code, 'plugin') 记录视为已装。
      */
-    public function isInstalled(string $name, string $scope): bool
+    public function isInstalled(string $name, ?string $scope = null): bool
     {
+        $scope = $this->resolveScope($scope);
         if ($scope === 'main') {
             return $this->existsOnDisk($name);
         }
@@ -367,6 +397,27 @@ final class PluginModel extends Model
     // -----------------------------------------------------------------
     // 列表 API
     // -----------------------------------------------------------------
+
+    /**
+     * 该 scope 下"已安装"的插件名列表（一次取全，等价于逐个调 isInstalled）。
+     *
+     * 主站：磁盘上有目录即已装（磁盘是真理）
+     * 商户：em_app_purchase 有 (merchant_id, app_code, 'plugin') 记录即已装
+     *
+     * 这里只回答"装没装"；启用状态看 getEnabledNames() / scanWithStatus()。
+     *
+     * @return array<int, string>
+     */
+    public function getInstalledNames(?string $scope = null): array
+    {
+        $scope = $this->resolveScope($scope);
+        if ($scope === 'main') {
+            return array_keys($this->scanPlugins());
+        }
+        $merchantId = $this->parseMerchantScope($scope);
+        if ($merchantId <= 0) return [];
+        return app(\App\Model\AppPurchaseModel::class)->purchasedCodes($merchantId, 'plugin');
+    }
 
     /**
      * 列表 API:扫磁盘 + 标注启用状态(给后台插件页用)。
