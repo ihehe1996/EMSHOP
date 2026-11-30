@@ -1,11 +1,14 @@
+/* 后台登录页：素色中性调，不用渐变。
+ * 质感靠三件事：留白、发丝边线、克制的层次阴影；全局只有一个墨色主色。
+ */
+
 body {
     margin: 0;
-    font-family: "Microsoft YaHei", sans-serif;
-    background:
-        radial-gradient(circle at top left, rgba(99, 102, 241, 0.28), transparent 30%),
-        radial-gradient(circle at bottom right, rgba(14, 165, 233, 0.24), transparent 28%),
-        linear-gradient(135deg, #f8fafc 0%, #eef2ff 45%, #f8fafc 100%);
-    color: #111827;
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #f4f3ef;
+    color: #17181c;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
 }
 
 .sign-page {
@@ -29,106 +32,164 @@ body {
 .sign-cover__tag {
     display: inline-flex;
     align-items: center;
-    padding: 8px 14px;
-    border-radius: 999px;
-    background: rgba(79, 70, 229, 0.08);
-    color: #4338ca;
-    font-size: 13px;
-    letter-spacing: 1px;
+    padding: 7px 14px;
+    border-radius: 5px;
+    background: #fff;
+    border: 1px solid #e3e0d8;
+    color: #57554f;
+    font-size: 12px;
+    letter-spacing: .08em;
 }
 
 .sign-cover h1 {
-    margin: 20px 0 16px;
-    font-size: 48px;
-    line-height: 1.2;
+    margin: 22px 0 14px;
+    font-size: 46px;
+    line-height: 1.18;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    color: #17181c;
 }
 
 .sign-cover p {
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.9;
-    color: #4b5563;
+    color: #6f6d66;
 }
 
 .sign-card {
     width: min(460px, 100%);
     padding: 40px;
-    border-radius: 28px;
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(20px);
-    box-shadow: 0 24px 80px rgba(15, 23, 42, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 5px;
+    background: #fff;
+    border: 1px solid #e5e2da;
+    /* 一层贴地细影 + 一层压得很低的扩散影，卡片的“浮”到这里就够，别再加光晕 */
+    box-shadow: 0 1px 2px rgba(23, 24, 28, .04),
+                0 24px 48px -32px rgba(23, 24, 28, .28);
 }
 
 .sign-brand {
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    color: #4f46e5;
-    margin-bottom: 16px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .18em;
+    color: #8a877f;
+    margin-bottom: 18px;
 }
 
 .sign-card h2 {
     margin: 0;
-    font-size: 30px;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -.01em;
 }
 
 .sign-subtitle {
-    margin: 12px 0 28px;
-    color: #6b7280;
+    margin: 10px 0 30px;
+    color: #6f6d66;
     font-size: 14px;
 }
 
 .sign-label {
     display: block;
-    margin-bottom: 10px;
-    color: #374151;
-    font-size: 14px;
-    font-weight: 600;
+    margin-bottom: 8px;
+    color: #3c3b37;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: .02em;
 }
 
 .sign-card .layui-input {
     height: 48px;
     border-radius: 5px;
-    border-color: #dbe3f0;
+    border: 1px solid #e0ddd5;
+    background: #fcfbf8;
     padding: 0 16px;
     font-size: 15px;
+    color: #17181c;
+    transition: border-color .2s, background .2s, box-shadow .2s;
+}
+
+.sign-card .layui-input::placeholder {
+    color: #a8a49c;
+}
+
+.sign-card .layui-input:hover {
+    border-color: #cfcbc2;
 }
 
 .sign-card .layui-input:focus {
-    border-color: #6366f1;
+    border-color: #17181c !important;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(23, 24, 28, .06) !important;
 }
 
 .sign-options {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 10px 0 28px;
-    font-size: 14px;
+    margin: 6px 0 28px;
+    font-size: 13px;
+    color: #6f6d66;
+}
+
+/* 「记住登录」勾选框跟主色统一成墨色，否则会露出后台全局的靛蓝 */
+.sign-card .layui-form-checkbox[lay-skin=primary] {
+    color: #6f6d66;
+}
+
+.sign-card .layui-form-checkbox[lay-skin=primary]:hover > i {
+    border-color: #17181c;
+}
+
+.sign-card .layui-form-checked[lay-skin=primary] > i {
+    border-color: #17181c !important;
+    background-color: #17181c;
 }
 
 .sign-link {
-    color: #4f46e5;
+    color: #17181c;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: #c9c5bc;
+}
+
+.sign-link:hover {
+    text-decoration-color: #17181c;
 }
 
 .sign-submit {
     height: 48px;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
-    font-size: 16px;
+    border-radius: 5px;
+    background: #17181c;
+    color: #fff;
+    font-size: 15px;
     font-weight: 600;
-    color: #fff;
+    letter-spacing: .04em;
+    box-shadow: 0 1px 2px rgba(23, 24, 28, .2),
+                0 10px 24px -16px rgba(23, 24, 28, .55);
 }
-.sign-submit:hover{
+
+.sign-submit:hover {
+    background: #26282e;
     color: #fff;
+    filter: none;
+    transform: none;
+    box-shadow: 0 2px 4px rgba(23, 24, 28, .2),
+                0 14px 28px -16px rgba(23, 24, 28, .5);
+}
+
+.sign-submit:active {
+    background: #0e0f12;
+    filter: none;
+    transform: none;
 }
 
 .sign-error {
     margin: 0 0 18px;
     padding: 10px 12px;
-    border-radius: 8px;
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    color: #b91c1c;
+    border-radius: 5px;
+    background: #fbf5f4;
+    border: 1px solid #eddad7;
+    color: #a3342a;
     font-size: 13px;
     line-height: 1.6;
 }
