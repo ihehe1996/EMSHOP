@@ -1,0 +1,15 @@
+# 只追踪内置的这几个插件；其余（含后台/应用商店安装的第三方插件）一律不纳入版本库。
+# 写法：先放行目录本身（否则 git 不会进目录），再用 /** 放行目录内的文件。
+*
+!.gitignore
+!index.php
+!alipay/
+!alipay/**
+!epay/
+!epay/**
+!mpay/
+!mpay/**
+!tips/
+!tips/**
+!virtual_card/
+!virtual_card/**
