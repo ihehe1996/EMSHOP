@@ -16,6 +16,10 @@ namespace App\Support;
  * 每条日志一行：时间 / 级别 / req / IP / 消息 / 上下文 JSON，整条写在同一行，
  * 方便 grep、tail，也方便脚本按行解析。
  *
+ * 插件日志：统一写在 <日志根目录>/plugins/<插件名>/YYYY-MM/YYYY-MM-DD.log，
+ * 由 Logger::pluginLog() 落盘，插件自己不要再往 content/server 等位置写日志文件。
+ * 开关是独立的 EM_LOG_PLUGIN_ENABLED，与系统日志互不影响。
+ *
  * 与 em_system_log 的分工：
  *   - 这张表记**业务审计**（谁在后台做了什么），要检索、要挂后台 UI；
  *   - 本类记**程序日志**（报错、未捕获异常、致命错误、运行上下文），
@@ -103,6 +107,11 @@ final class Logger
      */
     public static function log(string $level, string $message, array $context = []): void
     {
+        // 系统日志开关：init.php 的 EM_LOG_ENABLED（插件日志用独立开关）
+        if (!self::enabled()) {
+            return;
+        }
+
         $level = strtolower($level);
         if (!isset(self::LEVELS[$level])) {
             $level = 'info';
@@ -253,9 +262,8 @@ final class Logger
      * 请求头与参数都原样记录（不做字段打码）：单值截断、总量封顶，保证单行不被撑爆；
      * 上传文件只记字段名、文件名、大小、MIME，不记内容。
      *
-     * 用环境变量 EM_LOG_REQUEST=0 / off / false 可整体关闭；
-     * EM_LOG_REQUEST_PARAMS=0 / off / false 可只关参数；
-     * EM_LOG_REQUEST_HEADERS=0 / off / false 可只关请求头。
+     * 访问日志及其参数/请求头由 init.php 的 EM_LOG_ENABLED 控制；
+     * 插件日志用独立开关 EM_LOG_PLUGIN_ENABLED（见 pluginLog）。
      */
     public static function registerRequestLogging(): void
     {
@@ -269,7 +277,7 @@ final class Logger
             return;
         }
 
-        if (!self::envEnabled('EM_LOG_REQUEST', true)) {
+        if (!self::enabled()) {
             return;
         }
 
@@ -336,13 +344,13 @@ final class Logger
      * 收集本次请求的请求头，原样记录（含 Cookie / Authorization 等）。
      *
      * 从 $_SERVER 还原：HTTP_* 转回原始头名，另补 Content-Type / Content-Length。
-     * 用环境变量 EM_LOG_REQUEST_HEADERS=0 / off / false 可关闭。
+     * 受系统日志开关 EM_LOG_ENABLED 控制。
      *
      * @return array<string, string>
      */
     private static function requestHeaders(): array
     {
-        if (!self::envEnabled('EM_LOG_REQUEST_HEADERS', true)) {
+        if (!self::enabled()) {
             return [];
         }
 
@@ -382,7 +390,7 @@ final class Logger
      */
     private static function requestParams(): array
     {
-        if (!self::envEnabled('EM_LOG_REQUEST_PARAMS', true)) {
+        if (!self::enabled()) {
             return [];
         }
 
@@ -571,17 +579,42 @@ final class Logger
     }
 
     /**
-     * 读布尔型开关：常量 → 环境变量 → 默认值。
-     * 0 / false / off / no 视为关闭。
+     * 系统日志开关：init.php 里的 EM_LOG_ENABLED 常量。
+     *
+     * 管程序日志（错误 / 异常 / 致命错误）、访问日志、请求参数、请求头。
      */
-    private static function envEnabled(string $key, bool $default): bool
+    private static function enabled(): bool
     {
-        $value = defined($key) ? trim((string) constant($key)) : self::envValue($key);
-        if ($value === '') {
-            return $default;
+        return self::constantEnabled('EM_LOG_ENABLED');
+    }
+
+    /**
+     * 插件日志开关：init.php 里的 EM_LOG_PLUGIN_ENABLED 常量。
+     *
+     * 与系统日志独立：系统日志关了，插件日志仍可继续写，反之亦然。
+     */
+    public static function pluginEnabled(): bool
+    {
+        return self::constantEnabled('EM_LOG_PLUGIN_ENABLED');
+    }
+
+    /**
+     * 读布尔型常量开关；未定义时默认开启。
+     * 布尔 false 或字符串 '0'/'false'/'off'/'no' 视为关闭。
+     */
+    private static function constantEnabled(string $key): bool
+    {
+        if (!defined($key)) {
+            return true;
         }
 
-        return !in_array(strtolower($value), ['0', 'false', 'off', 'no'], true);
+        $raw = constant($key);
+        // 布尔常量直接返回，不能用字符串判断 —— (string) false === ''
+        if (is_bool($raw)) {
+            return $raw;
+        }
+
+        return !in_array(strtolower(trim((string) $raw)), ['0', 'false', 'off', 'no'], true);
     }
 
     /**
@@ -590,6 +623,47 @@ final class Logger
     public static function currentFile(): string
     {
         return self::fileFor(time());
+    }
+
+    /**
+     * 日志根目录（插件或其他模块需要拼接自己的子目录时用）。
+     */
+    public static function directory(): string
+    {
+        return self::logDir();
+    }
+
+    /**
+     * 插件日志：写入 <日志根目录>/plugins/<插件名>/YYYY-MM/YYYY-MM-DD.log。
+     *
+     * 插件统一走这个方法，不要自己往 content/server 或别处写文件。
+     * 插件名只保留字母、数字、下划线、短横线；非法字符会丢弃。
+     *
+     *   Logger::pluginLog('ycy_shared', '同步完成', 'info', ['count' => 3]);
+     *
+     * @param array<string, mixed> $context
+     */
+    public static function pluginLog(string $plugin, string $message, string $level = 'info', array $context = []): void
+    {
+        // 插件日志开关：init.php 的 EM_LOG_PLUGIN_ENABLED，与系统日志独立
+        if (!self::pluginEnabled()) {
+            return;
+        }
+
+        $plugin = (string) preg_replace('/[^A-Za-z0-9_\-]/', '', $plugin);
+        if ($plugin === '') {
+            return;
+        }
+
+        $level = strtolower($level);
+        if (!isset(self::LEVELS[$level])) {
+            $level = 'info';
+        }
+        if (self::LEVELS[$level] < self::LEVELS[self::minLevel()]) {
+            return;
+        }
+
+        self::write($level, $message, $context, 'plugins/' . $plugin, 'plugin:' . $plugin);
     }
 
     /**
@@ -611,26 +685,37 @@ final class Logger
             return 0;
         }
 
+        // 主日志目录 + plugins/<插件名>/ 都按月清理
+        $roots = [$root];
+        foreach ((array) @glob($root . DIRECTORY_SEPARATOR . 'plugins' . DIRECTORY_SEPARATOR . '*', GLOB_ONLYDIR) as $pluginDir) {
+            if (is_dir($pluginDir) && !is_link($pluginDir)) {
+                $roots[] = $pluginDir;
+            }
+        }
+
         $cutoff = date('Y-m', strtotime('-' . $months . ' months'));
         $deleted = 0;
 
-        foreach ((array) @scandir($root) as $name) {
-            if (!is_string($name) || !preg_match('/^\d{4}-\d{2}$/', $name) || $name >= $cutoff) {
-                continue;
-            }
-
-            $dir = $root . DIRECTORY_SEPARATOR . $name;
-            if (!is_dir($dir) || is_link($dir)) {
-                continue;
-            }
-
-            foreach ((array) @glob($dir . DIRECTORY_SEPARATOR . '*.log') as $file) {
-                if (is_file($file)) {
-                    @unlink($file);
+        foreach ($roots as $base) {
+            foreach ((array) @scandir($base) as $name) {
+                if (!is_string($name) || !preg_match('/^\d{4}-\d{2}$/', $name) || $name >= $cutoff) {
+                    continue;
                 }
-            }
-            if (@rmdir($dir)) {
-                $deleted++;
+
+                $dir = $base . DIRECTORY_SEPARATOR . $name;
+                if (!is_dir($dir) || is_link($dir)) {
+                    continue;
+                }
+
+                foreach ((array) @glob($dir . DIRECTORY_SEPARATOR . '*') as $file) {
+                    // 日志文件 + 同步日志的 .log.gen 世代文件一起删，否则目录删不掉
+                    if (is_file($file) && preg_match('/\.log(\.gen)?$/', basename($file))) {
+                        @unlink($file);
+                    }
+                }
+                if (@rmdir($dir)) {
+                    $deleted++;
+                }
             }
         }
 
@@ -641,12 +726,14 @@ final class Logger
      * 实际落盘。
      *
      * @param array<string, mixed> $context
+     * @param string $subdir 相对日志根目录的子目录（插件日志用，如 plugins/ycy_shared）
+     * @param string $tag    额外标签（插件日志用，如 plugin:ycy_shared）
      */
-    private static function write(string $level, string $message, array $context): void
+    private static function write(string $level, string $message, array $context, string $subdir = '', string $tag = ''): void
     {
         try {
             $now = time();
-            $file = self::fileFor($now);
+            $file = self::fileFor($now, $subdir);
             $dir = dirname($file);
 
             if (!is_dir($dir)) {
@@ -659,6 +746,7 @@ final class Logger
             }
 
             $line = '[' . date('Y-m-d H:i:s', $now) . '] [' . strtoupper($level) . ']'
+                . ($tag !== '' ? ' [' . $tag . ']' : '')
                 . ' [req:' . self::requestId() . ']'
                 . ' [' . self::clientIp() . '] '
                 . self::scrubUtf8($message);
@@ -685,9 +773,14 @@ final class Logger
         }
     }
 
-    private static function fileFor(int $timestamp): string
+    private static function fileFor(int $timestamp, string $subdir = ''): string
     {
-        return self::logDir()
+        $dir = self::logDir();
+        if ($subdir !== '') {
+            $dir .= DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, trim($subdir, '/\\'));
+        }
+
+        return $dir
             . DIRECTORY_SEPARATOR . date('Y-m', $timestamp)
             . DIRECTORY_SEPARATOR . date('Y-m-d', $timestamp) . '.log';
     }

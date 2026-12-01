@@ -582,7 +582,7 @@ function installer_rewrite_server(): array
 function installer_rewrite_guides(): array
 {
     $nginxCode = <<<'CODE'
-location ~* ^/content/(log|uploads|uploadfile|cache|tmp)/.*\.php(/|$) {
+location ~* ^/content/(logs|uploads|uploadfile|cache|tmp)/.*\.php(/|$) {
     return 404;
 }
 location / {
