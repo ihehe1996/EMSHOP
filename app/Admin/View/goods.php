@@ -214,6 +214,11 @@ $csrfToken = Csrf::token();
     color: #64748b;
     word-break: break-all;
 }
+.layui-layer.em-source-tip-layer .em-source-tip__link {
+    color: #2563eb;
+    text-decoration: none;
+}
+.layui-layer.em-source-tip-layer .em-source-tip__link:hover { text-decoration: underline; }
 
 /* em-filter / em-quick-search 样式已提到 content/static/admin/css/style.css 公共组件里 */
 </style>
@@ -387,9 +392,16 @@ $(function(){
                 var tip = String($(this).attr('data-tip') || '').trim();
                 if (!tip) { return; }
                 var meta = String($(this).attr('data-meta') || '').trim();
+                // 站点地址可直接点击打开（只放行 http/https）
+                var metaHtml = '';
+                if (meta) {
+                    metaHtml = /^https?:\/\//i.test(meta)
+                        ? '<a class="em-source-tip__link" href="' + escTipHtml(meta) + '" target="_blank" rel="noopener noreferrer">' + escTipHtml(meta) + '</a>'
+                        : escTipHtml(meta);
+                }
                 var html = '<div class="em-source-tip">' +
                     '<div class="em-source-tip__t">' + escTipHtml(tip) + '</div>' +
-                    (meta ? '<div class="em-source-tip__m">' + escTipHtml(meta) + '</div>' : '') +
+                    (metaHtml ? '<div class="em-source-tip__m">' + metaHtml + '</div>' : '') +
                     '</div>';
                 if (sourceTipIdx) { layer.close(sourceTipIdx); }
                 sourceTipIdx = layer.tips(html, this, {
