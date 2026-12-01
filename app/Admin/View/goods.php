@@ -131,10 +131,13 @@ $csrfToken = Csrf::token();
     {{# } }}
 </script>
 
-<!-- 商品类型模板 -->
-<script type="text/html" id="goodsTypeTpl">
-    {{# var typeText = goodsTypeMap[d.goods_type] || d.goods_type; }}
-    <span class="em-tag em-tag--purple">{{ typeText }}</span>
+<!-- 商品来源模板：对接类插件通过 goods_list_sources 返回 name / title / color -->
+<script type="text/html" id="goodsSourceTpl">
+    {{# if (d.source && d.source.name) { }}
+    <span class="em-tag em-tag--{{ d.source.color || 'blue' }} goods-source-tag" title="{{ d.source.title || d.source.name }}">
+        <i class="fa {{ d.source.icon || 'fa-link' }}"></i><span class="goods-source-tag__name">{{ d.source.name }}</span>
+    </span>
+    {{# } }}
 </script>
 
 <!-- 上架状态：点击即切换（左侧小圆点取胶囊文字色，Tailwind 风） -->
@@ -172,6 +175,20 @@ $csrfToken = Csrf::token();
     line-height: 1.4;
 }
 
+/* 商品列表：商品来源胶囊（长名称截断，悬停看完整） */
+.goods-source-tag {
+    max-width: 108px;
+    gap: 4px;
+    box-sizing: border-box;
+}
+.goods-source-tag .fa { flex-shrink: 0; font-size: 11px; }
+.goods-source-tag__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* em-filter / em-quick-search 样式已提到 content/static/admin/css/style.css 公共组件里 */
 </style>
 
@@ -189,9 +206,9 @@ $csrfToken = Csrf::token();
 <!-- 发货类型模板（delivery_type 由服务端按商品实际配置计算） -->
 <script type="text/html" id="goodsDeliveryTypeTpl">
     {{# if(d.delivery_type === 'auto'){ }}
-        <span class="em-tag em-tag--blue"><i class="fa fa-bolt" style="margin-right:3px;"></i>自动发货</span>
+        <span class="em-tag em-tag--blue"><i class="fa fa-bolt" style="margin-right:3px;"></i>自动</span>
     {{# } else { }}
-        <span class="em-tag em-tag--amber"><i class="fa fa-user" style="margin-right:3px;"></i>人工发货</span>
+        <span class="em-tag em-tag--amber"><i class="fa fa-user" style="margin-right:3px;"></i>人工</span>
     {{# } }}
 </script>
 
@@ -207,9 +224,6 @@ $csrfToken = Csrf::token();
     <span class="em-tag em-tag--muted">无</span>
     {{# } }}
 </script>
-
-<!-- 商品类型标识 → 中文名映射 -->
-<script>var goodsTypeMap = <?php echo json_encode(array_map(function($c){ return $c['name']; }, $goodsTypes), JSON_UNESCAPED_UNICODE); ?>;</script>
 
 <script>
 $(function(){
@@ -269,7 +283,7 @@ $(function(){
 
         // ============================================================
         // 渲染表格
-        // 列顺序：商品分类、封面图、商品名称、商品类型、价格区间、库存、销量、浏览量、推荐、上架、创建时间、操作
+        // 列顺序：商品分类、封面图、商品名称、来源、发货类型、价格区间、库存、销量、浏览量、推荐、上架、创建时间、操作
         // ============================================================
         table.render({
             elem: '#goodsTable',
@@ -289,7 +303,7 @@ $(function(){
                 {field: 'category_name', title: '商品分类', width: 110},
                 {field: 'cover_images', title: '封面图', width: 80, templet: '#goodsCoverTpl', align: 'center'},
                 {field: 'title', title: '商品名称', minWidth: 200, templet: '#goodsTitleTpl'},
-                {field: 'goods_type', title: '商品类型', width: 110, templet: '#goodsTypeTpl', align: 'center'},
+                {field: 'source', title: '来源', width: 150, templet: '#goodsSourceTpl', align: 'center'},
                 {field: 'goods_type', title: '发货类型', width: 110, templet: '#goodsDeliveryTypeTpl', align: 'center'},
                 {field: 'total_stock', title: '库存', width: 80, align: 'center', templet: '#goodsStockTpl'},
                 {field: 'total_sales', title: '销量', width: 80, align: 'center'},

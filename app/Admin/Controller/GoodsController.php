@@ -82,6 +82,28 @@ final class GoodsController extends BaseAdminController
             }
             unset($row);
 
+            // 商品来源：对接类插件各自按 goods_id 批量返回来源信息（名称 / 提示 / 颜色），
+            // 核心不认具体插件；没有任何对接来源的商品算本站自营。
+            $goodsIds = [];
+            foreach ($result['list'] as $row) {
+                $goodsId = (int) ($row['id'] ?? 0);
+                if ($goodsId > 0) {
+                    $goodsIds[] = $goodsId;
+                }
+            }
+            $sources = $goodsIds ? \applyFilter('goods_list_sources', [], $goodsIds) : [];
+            if (!is_array($sources)) {
+                $sources = [];
+            }
+            foreach ($result['list'] as &$row) {
+                $src = $sources[(int) ($row['id'] ?? 0)] ?? null;
+                if ($src === null) {
+                    $src = ['name' => '自营', 'title' => '', 'color' => 'on', 'icon' => 'fa-home'];
+                }
+                $row['source'] = $src;
+            }
+            unset($row);
+
             // 统计各上架状态的商品数量（排除已删除，与列表条件一致）
             $countWhere = ['owner_id' => 0, 'status' => $where['status']];
             if ($keyword) {
