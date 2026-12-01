@@ -219,13 +219,13 @@ $(function () {
                                 if (res.code === 0 || res.code === 200) {
                                     updateFieldPreview(cfg, res.data.url);
                                     $('input[name="csrf_token"]').val(res.data.csrf_token);
-                                    layer.msg(res.msg || '上传成功');
+                                    EmToast.ok(res.msg || '上传成功');
                                 } else {
-                                    layer.msg(res.msg || '上传失败');
+                                    EmToast.err(res.msg || '上传失败');
                                 }
                             },
                             error: function () {
-                                layer.msg('上传失败，请重试');
+                                EmToast.err('上传失败，请重试');
                             }
                         });
                         layer.close(index);
@@ -253,12 +253,12 @@ $(function () {
                                     if (res.code === 0 || res.code === 200) {
                                         updateFieldPreview(cfg, res.data.url);
                                         $('input[name="csrf_token"]').val(res.data.csrf_token);
-                                        layer.msg('上传成功');
+                                        EmToast.ok('上传成功');
                                     } else {
-                                        layer.msg(res.msg || '上传失败');
+                                        EmToast.err(res.msg || '上传失败');
                                     }
                                 },
-                                error: function () { layer.msg('上传失败，请重试'); }
+                                error: function () { EmToast.err('上传失败，请重试'); }
                             });
                             layer.close(index);
                         }
@@ -303,12 +303,12 @@ $(function () {
             var file = this.files[0];
             if (file) {
                 if (!file.type.match(/image\/(jpeg|png|gif|webp)/i)) {
-                    layer.msg('仅支持 JPG、PNG、GIF、WebP 格式');
+                    EmToast.err('仅支持 JPG、PNG、GIF、WebP 格式');
                     $(this).val('');
                     return;
                 }
                 if (file.size > 10 * 1024 * 1024) {
-                    layer.msg('图片大小不能超过 10MB');
+                    EmToast.err('图片大小不能超过 10MB');
                     $(this).val('');
                     return;
                 }
@@ -350,14 +350,14 @@ $(function () {
                         }
                         try { parent.window._userPopupSaved = true; } catch(e) {}
                         var index = parent.layer.getFrameIndex(window.name);
-                        parent.layer.msg(msg);
+                        (window.parent.EmToast || window.EmToast).ok(msg);
                         parent.layer.close(index);
                     } else {
-                        layer.msg(res.msg || '操作失败');
+                        EmToast.err(res.msg || '操作失败');
                     }
                 },
                 error: function () {
-                    layer.msg('网络错误，请重试');
+                    EmToast.err('网络错误，请重试');
                 },
                 complete: function () {
                     $btn.find('i').attr('class', 'fa fa-check mr-5');

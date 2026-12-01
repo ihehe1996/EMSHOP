@@ -64,14 +64,14 @@ $(function () {
                             try { parent.updateCsrf(res.data.csrf_token); } catch(e) {}
                         }
                         var index = parent.layer.getFrameIndex(window.name);
-                        parent.layer.msg(msg);
+                        (window.parent.EmToast || window.EmToast).ok(msg);
                         parent.layer.close(index);
                     } else {
-                        layer.msg(res.msg);
+                        EmToast.err(res.msg);
                     }
                 },
                 error: function () {
-                    layer.msg("网络错误，请重试");
+                    EmToast.err("网络错误，请重试");
                 },
                 complete: function () {
                     $btn.prop("disabled", false).text("确认修改");

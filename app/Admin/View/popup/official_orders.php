@@ -270,7 +270,7 @@ $(function () {
                         $('#ooList').html('<div class="oo-state"><i class="fa fa-exclamation-circle"></i>' +
                                           esc((res && res.msg) || '获取失败') + '</div>');
                     } else {
-                        layer.msg((res && res.msg) || '获取失败');
+                        EmToast.err((res && res.msg) || '获取失败');
                     }
                     return;
                 }
@@ -304,7 +304,7 @@ $(function () {
                 if (nextPage === 1) {
                     $('#ooList').html('<div class="oo-state"><i class="fa fa-exclamation-circle"></i>网络异常，请稍后重试</div>');
                 } else {
-                    layer.msg('网络异常');
+                    EmToast.err('网络异常');
                 }
             });
         }

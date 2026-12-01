@@ -95,8 +95,8 @@ $(function () {
             // 前端校验
             var type = $('input[name="type"]:checked').val();
             var amount = $('#balanceAmount').val();
-            if (!type) { layer.msg('请选择操作类型'); return; }
-            if (!amount || parseFloat(amount) <= 0) { layer.msg('请输入有效金额'); return; }
+            if (!type) { EmToast.err('请选择操作类型'); return; }
+            if (!amount || parseFloat(amount) <= 0) { EmToast.err('请输入有效金额'); return; }
 
             $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-5"></i>处理中...');
 
@@ -112,16 +112,16 @@ $(function () {
                         }
                         // 通知父窗口刷新列表
                         parent.window._userPopupSaved = true;
-                        parent.layer.msg('操作成功');
+                        (window.parent.EmToast || window.EmToast).ok('操作成功');
                         var index = parent.layer.getFrameIndex(window.name);
                         parent.layer.close(index);
                     } else {
-                        layer.msg(res.msg || '操作失败');
+                        EmToast.err(res.msg || '操作失败');
                         $btn.prop('disabled', false).html('<i class="fa fa-check mr-5"></i>确认操作');
                     }
                 },
                 error: function () {
-                    layer.msg('网络异常');
+                    EmToast.err('网络异常');
                     $btn.prop('disabled', false).html('<i class="fa fa-check mr-5"></i>确认操作');
                 }
             });

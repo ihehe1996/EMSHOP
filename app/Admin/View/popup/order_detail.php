@@ -497,7 +497,7 @@ $(function () {
                 success: function (res) {
                     if (res.code === 200) {
                         if (res.data && res.data.csrf_token) csrfToken = res.data.csrf_token;
-                        layer.msg(res.msg || '订单已标记为已支付');
+                        EmToast.ok(res.msg || '订单已标记为已支付');
                         try {
                             if (window.parent && window.parent.layui && window.parent.layui.table) {
                                 window.parent.layui.table.reload('orderTableId');
@@ -505,12 +505,12 @@ $(function () {
                         } catch (e) {}
                         setTimeout(function () { location.reload(); }, 300);
                     } else {
-                        layer.msg(res.msg || '操作失败');
+                        EmToast.err(res.msg || '操作失败');
                         $btn.prop('disabled', false).html('<i class="fa fa-check-circle"></i> 标记已支付');
                     }
                 },
                 error: function () {
-                    layer.msg('网络异常');
+                    EmToast.err('网络异常');
                     $btn.prop('disabled', false).html('<i class="fa fa-check-circle"></i> 标记已支付');
                 }
             });

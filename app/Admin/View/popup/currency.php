@@ -129,18 +129,18 @@ $(function () {
                         try { parent.updateCsrf(res.data.csrf_token); } catch(e) {}
                         try { parent.window._currencyPopupSaved = true; } catch(e) {}
                         var index = parent.layer.getFrameIndex(window.name);
-                        parent.layer.msg(res.msg || '保存成功');
+                        (window.parent.EmToast || window.EmToast).ok(res.msg || '保存成功');
                         parent.layer.close(index);
                     } else {
                         try { parent.updateCsrf(res.data.csrf_token); } catch(e) {}
                         if (res.data && res.data.csrf_token) {
                             $('input[name="csrf_token"]').val(res.data.csrf_token);
                         }
-                        layer.msg(res.msg || '操作失败');
+                        EmToast.err(res.msg || '操作失败');
                     }
                 },
                 error: function () {
-                    layer.msg('网络错误，请重试');
+                    EmToast.err('网络错误，请重试');
                 },
                 complete: function () {
                     $btn.find('i').attr('class', 'fa fa-check mr-5');

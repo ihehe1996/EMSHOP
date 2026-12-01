@@ -248,16 +248,16 @@ $(function () {
                         }
                         try { parent.window._naviPopupSaved = true; } catch(e) {}
                         var index = parent.layer.getFrameIndex(window.name);
-                        parent.layer.msg(res.msg || '保存成功');
+                        (window.parent.EmToast || window.EmToast).ok(res.msg || '保存成功');
                         parent.layer.close(index);
                     } else {
                         if (res.data && res.data.csrf_token) {
                             $('input[name="csrf_token"]').val(res.data.csrf_token);
                         }
-                        layer.msg(res.msg || '操作失败');
+                        EmToast.err(res.msg || '操作失败');
                     }
                 },
-                error: function () { layer.msg('网络错误，请重试'); },
+                error: function () { EmToast.err('网络错误，请重试'); },
                 complete: function () {
                     $btn.find('i').attr('class', 'fa fa-check');
                     $btn.prop('disabled', false).removeClass('is-loading');

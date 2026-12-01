@@ -480,7 +480,7 @@ $(function () {
             }, 1600);
         } else {
             // 复制失败时给个明确出口，别让用户以为按钮坏了
-            if (parent.layer) parent.layer.msg('复制失败，请手动选中代码复制');
+            (window.parent.EmToast || window.EmToast).err('复制失败，请手动选中代码复制');
         }
     });
 });

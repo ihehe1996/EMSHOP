@@ -178,7 +178,7 @@ $(function () {
         $('#mlSubmitBtn').on('click', function () {
             var name = $.trim($('#mlName').val());
             if (!name) {
-                layer.msg('请填写等级名称');
+                EmToast.err('请填写等级名称');
                 return;
             }
 
@@ -208,13 +208,13 @@ $(function () {
                         }
                         try { parent.window._mlPopupSaved = true; } catch(e) {}
                         var index = parent.layer.getFrameIndex(window.name);
-                        parent.layer.msg(res.msg || '保存成功');
+                        (window.parent.EmToast || window.EmToast).ok(res.msg || '保存成功');
                         parent.layer.close(index);
                     } else {
-                        layer.msg(res.msg || '操作失败');
+                        EmToast.err(res.msg || '操作失败');
                     }
                 },
-                error: function () { layer.msg('网络错误，请重试'); },
+                error: function () { EmToast.err('网络错误，请重试'); },
                 complete: function () {
                     $btn.find('i').attr('class', 'fa fa-check mr-5');
                     $btn.prop('disabled', false);

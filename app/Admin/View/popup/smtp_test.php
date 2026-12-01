@@ -56,8 +56,8 @@ layui.use(['layer', 'form'], function () {
         var $icon = $btn.find('i');
         var to = $.trim($('#smtpTestTo').val() || '');
         if (to === '') {
-            // layer.msg 不设置 icon
-            layer.msg('请填写接收邮箱');
+            // 邮箱为空：直接提示并聚焦输入框
+            EmToast.err('请填写接收邮箱');
             $('#smtpTestTo').focus();
             return;
         }
@@ -73,9 +73,9 @@ layui.use(['layer', 'form'], function () {
             timeout: 30000
         }).done(function (res) {
             // 成功/失败都停留在弹窗，用户自己关；仅以 msg 提示
-            layer.msg((res && res.msg) || (res && res.code === 200 ? '发送成功，请查收' : '发送失败'));
+            if (res && res.code === 200) { EmToast.ok((res && res.msg) || '发送成功，请查收'); } else { EmToast.err((res && res.msg) || '发送失败'); }
         }).fail(function () {
-            layer.msg('网络异常，请稍后重试');
+            EmToast.err('网络异常，请稍后重试');
         }).always(function () {
             $btn.prop('disabled', false).removeClass('is-loading');
             $icon.attr('class', 'fa fa-paper-plane');

@@ -21,14 +21,14 @@ $(function () {
             data: $.param(formData),
         }).done(function (res) {
             if (res.code === 200) {
-                layui.layer.msg(res.msg || '登录成功');
+                EmToast.ok(res.msg || '登录成功');
                 window.location.href = res.data.redirect || ((window.EM_ADMIN_PATH || '/admin') + '/home');
                 return;
             }
 
-            layui.layer.msg(res.msg || '登录失败');
+            EmToast.err(res.msg || '登录失败');
         }).fail(function () {
-            layui.layer.msg('请求失败，请稍后重试');
+            EmToast.err('请求失败，请稍后重试');
         }).always(function () {
             $button.prop('disabled', false).removeClass('layui-btn-disabled').text('立即登录');
         });

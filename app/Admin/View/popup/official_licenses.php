@@ -152,14 +152,14 @@ $(function () {
         function copyText(text) {
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(text).then(function () {
-                    layer.msg('已复制');
+                    EmToast.ok('已复制');
                 }, function () {
-                    layer.msg('复制失败');
+                    EmToast.err('复制失败');
                 });
                 return;
             }
             var $ta = $('<textarea>').val(text).css({ position: 'fixed', top: 0, left: 0, opacity: 0 }).appendTo('body').select();
-            try { document.execCommand('copy'); layer.msg('已复制'); } catch (e) { layer.msg('复制失败'); }
+            try { document.execCommand('copy'); EmToast.ok('已复制'); } catch (e) { EmToast.err('复制失败'); }
             $ta.remove();
         }
 

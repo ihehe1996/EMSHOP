@@ -130,7 +130,7 @@ $(function () {
             data: $form.serialize(),
             success: function (res) {
                 if (res.code === 200) {
-                    layer.msg(res.msg || '发货成功');
+                    EmToast.ok(res.msg || '发货成功');
                     // 通知父窗口刷新订单列表
                     if (window.parent && window.parent.layer) {
                         window._orderShipSuccess = true;
@@ -149,12 +149,12 @@ $(function () {
                         }
                     });
                 } else {
-                    layer.msg(res.msg || '发货失败');
+                    EmToast.err(res.msg || '发货失败');
                     $btn.prop('disabled', false).html(origHtml);
                 }
             },
             error: function () {
-                layer.msg('网络异常');
+                EmToast.err('网络异常');
                 $btn.prop('disabled', false).html(origHtml);
             }
         });

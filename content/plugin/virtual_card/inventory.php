@@ -456,7 +456,7 @@ $(function(){
                     var from = Math.max(0, parseInt($('#exportFrom').val(), 10) || 0);
                     var to = Math.max(0, parseInt($('#exportTo').val(), 10) || 0);
                     if (from > 0 && to > 0 && from > to) {
-                        layer.msg('起始序号不能大于结束序号');
+                        EmToast.err('起始序号不能大于结束序号');
                         return;
                     }
                     var orderId = Math.max(0, parseInt($('#exportOrderId').val(), 10) || 0);
@@ -493,7 +493,7 @@ $(function(){
         $('#cardBatchDeleteBtn').on('click', function () {
             if ($(this).hasClass('em-disabled-btn')) return;
             var data = table.checkStatus('cardTableId').data;
-            if (!data.length) { layer.msg('请选择卡密'); return; }
+            if (!data.length) { EmToast.err('请选择卡密'); return; }
             var ids = data.map(function (d) { return d.id; });
             layer.confirm('确定删除选中的 <strong>' + ids.length + '</strong> 条卡密吗？', function (idx) {
                 layer.close(idx);
@@ -511,7 +511,7 @@ $(function(){
                     if (res.data && res.data.csrf_token) {
                         csrfToken = res.data.csrf_token;
                     }
-                    layer.msg(res.msg || (res.code === 200 ? '操作完成' : '操作失败'));
+                    if (res.code === 200) { EmToast.ok(res.msg || '操作完成'); } else { EmToast.err(res.msg || '操作失败'); }
                     if (res.code === 200) {
                         table.reload('cardTableId');
                     }
@@ -523,7 +523,7 @@ $(function(){
         $('#cardClearSoldBtn').on('click', function () {
             var sold = parseInt($('#tabSold').text(), 10) || 0;
             if (sold <= 0) {
-                layer.msg('当前没有已售卡密');
+                EmToast.warn('当前没有已售卡密');
                 return;
             }
             var tip = '<div style="line-height:1.8;">确定永久删除本商品全部 <strong>' + sold + '</strong> 条「已售」卡密吗？'
@@ -547,9 +547,9 @@ $(function(){
             });
             var totalDeleted = 0;
 
-            function finish(msg) {
+            function finish(msg, kind) {
                 layer.close(box);
-                layer.msg(msg);
+                EmToast.msg(msg, kind || 'info');
                 table.reload('cardTableId');
             }
 
@@ -562,7 +562,7 @@ $(function(){
                         csrfToken = res.data.csrf_token;
                     }
                     if (!res || res.code !== 200) {
-                        finish((res && res.msg) ? res.msg : '删除失败');
+                        finish((res && res.msg) ? res.msg : '删除失败', 'err');
                         return;
                     }
 
@@ -572,7 +572,7 @@ $(function(){
                     if ((data.remaining || 0) > 0) {
                         // 这一轮一条都没删掉，多半是锁等待/超时，别死循环
                         if (!data.deleted) {
-                            finish('删除停滞，剩余 ' + data.remaining + ' 条，请稍后重试');
+                            finish('删除停滞，剩余 ' + data.remaining + ' 条，请稍后重试', 'warn');
                             return;
                         }
                         $('#clearSoldTip').html('已删除 <strong>' + totalDeleted + '</strong> 条已售卡密，剩余 <strong>' + data.remaining + '</strong> 条，继续删除中…');
@@ -580,10 +580,10 @@ $(function(){
                         return;
                     }
 
-                    finish(totalDeleted > 0 ? '已删除 ' + totalDeleted + ' 条已售卡密' : '当前没有已售卡密');
+                    finish(totalDeleted > 0 ? '已删除 ' + totalDeleted + ' 条已售卡密' : '当前没有已售卡密', totalDeleted > 0 ? 'ok' : 'warn');
                 }, 'json').fail(function (xhr) {
                     var msg = (xhr && xhr.responseJSON && xhr.responseJSON.msg) ? xhr.responseJSON.msg : '请求失败，请稍后重试';
-                    finish(msg);
+                    finish(msg, 'err');
                 });
             }
 
@@ -640,12 +640,12 @@ $(function(){
 
         function handleAction(action, cardId){
             var card = getCard(cardId);
-            if (!card) { layer.msg('数据异常'); return; }
+            if (!card) { EmToast.err('数据异常'); return; }
 
             switch(action){
                 case 'copy':
                     copyText(card.card_no || '');
-                    layer.msg('已复制');
+                    EmToast.ok('已复制');
                     break;
                 case 'view':    showDetail(card);  break;
                 case 'edit':    showEdit(card);    break;
@@ -739,7 +739,7 @@ $(function(){
                 btn: ['保存', '取消'],
                 yes: function(idx){
                     var cardNo = $.trim($('#editCardNo').val());
-                    if (!cardNo) { layer.msg('卡号不能为空'); return; }
+                    if (!cardNo) { EmToast.err('卡号不能为空'); return; }
                     $.post(cardUrl('card_save'), {
                         csrf_token: csrfToken,
                         id: card.id,
@@ -752,10 +752,10 @@ $(function(){
                         if (res.data && res.data.csrf_token) csrfToken = res.data.csrf_token;
                         if (res.code === 200) {
                             layer.close(idx);
-                            layer.msg('保存成功');
+                            EmToast.ok('保存成功');
                             table.reload('cardTableId');
                         } else {
-                            layer.msg(res.msg || '保存失败');
+                            EmToast.err(res.msg || '保存失败');
                         }
                     }, 'json');
                 }
@@ -770,7 +770,7 @@ $(function(){
             data.goods_id   = goodsId;
             $.post(cardUrl(action), data, function(res){
                 if (res.data && res.data.csrf_token) csrfToken = res.data.csrf_token;
-                layer.msg(res.msg || (res.code === 200 ? successMsg : '操作失败'));
+                if (res.code === 200) { EmToast.ok(res.msg || successMsg); } else { EmToast.err(res.msg || '操作失败'); }
                 if (res.code === 200) table.reload('cardTableId');
             }, 'json');
         }
@@ -780,7 +780,7 @@ $(function(){
                 csrf_token: csrfToken, ids: ids
             }, function(res){
                 if (res.data && res.data.csrf_token) csrfToken = res.data.csrf_token;
-                layer.msg(res.msg || (res.code === 200 ? '删除成功' : '删除失败'));
+                if (res.code === 200) { EmToast.ok(res.msg || '删除成功'); } else { EmToast.err(res.msg || '删除失败'); }
                 if (res.code === 200) table.reload('cardTableId');
             }, 'json');
         }

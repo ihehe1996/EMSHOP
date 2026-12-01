@@ -18,11 +18,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>应用购买</title>
     <link rel="stylesheet" href="/content/static/lib/layui-v2.13.5/layui/css/layui.css">
+    <!-- 全站统一提示（EmToast）样式：必须排在 layui.css 之后 -->
+    <link rel="stylesheet" href="/content/static/css/em-toast.css?v=<?= EM_VERSION ?>">
     <link rel="stylesheet" href="/content/static/lib/font-awesome-4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="/content/static/admin/css/reset-layui.css?v=<?= EM_VERSION ?>">
     <link rel="stylesheet" href="/content/static/admin/css/popup.css?v=<?= EM_VERSION ?>">
     <script src="/content/static/lib/jquery.min.3.5.1.js"></script>
     <script src="/content/static/lib/layui-v2.13.5/layui/layui.js"></script>
+    <script src="/content/static/js/em-toast.js?v=<?= EM_VERSION ?>"></script>
     <script>
         // 当前应用 id（供 JS 调 app_detail 接口时带上）
         window.APPSTORE_BUY_ID = <?= (int) $appId ?>;

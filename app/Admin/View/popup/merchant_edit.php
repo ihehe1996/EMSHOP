@@ -186,13 +186,13 @@ $(function () {
                         }
                         try { parent.window._mchPopupSaved = true; } catch(e) {}
                         var index = parent.layer.getFrameIndex(window.name);
-                        parent.layer.msg(res.msg || '保存成功');
+                        (window.parent.EmToast || window.EmToast).ok(res.msg || '保存成功');
                         parent.layer.close(index);
                     } else {
-                        layer.msg(res.msg || '保存失败');
+                        EmToast.err(res.msg || '保存失败');
                     }
                 },
-                error: function () { layer.msg('网络错误，请重试'); },
+                error: function () { EmToast.err('网络错误，请重试'); },
                 complete: function () {
                     $btn.find('i').attr('class', 'fa fa-check mr-5');
                     $btn.prop('disabled', false);

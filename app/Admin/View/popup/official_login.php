@@ -8,10 +8,6 @@ if (!defined('EM_ROOT')) {
 $pageTitle  = '登录官方账号';
 $initialTab = ($initialTab ?? 'login') === 'register' ? 'register' : 'login';
 
-// EmToast（全站统一浮动提示）；样式须排在 layui.css 之后
-$extraHead  = '<link rel="stylesheet" href="/content/static/css/em-toast.css?v=<?= EM_VERSION ?>">'
-            . '<script src="/content/static/js/em-toast.js?v=<?= EM_VERSION ?>"></script>';
-
 include __DIR__ . '/header.php';
 ?>
 
@@ -354,7 +350,7 @@ $(function () {
                     return;
                 }
 
-                layer.msg('验证码已发送');
+                EmToast.ok('验证码已发送');
 
                 var left = 60;
                 $btn.text(left + 's');

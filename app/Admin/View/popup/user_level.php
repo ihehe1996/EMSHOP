@@ -135,14 +135,14 @@ $(function () {
                         // 标记保存成功，父窗口关闭时刷新表格
                         try { parent.window._levelPopupSaved = true; } catch(e) {}
                         var index = parent.layer.getFrameIndex(window.name);
-                        parent.layer.msg(msg);
+                        (window.parent.EmToast || window.EmToast).ok(msg);
                         parent.layer.close(index);
                     } else {
-                        layer.msg(res.msg || '操作失败');
+                        EmToast.err(res.msg || '操作失败');
                     }
                 },
                 error: function () {
-                    layer.msg('网络错误，请重试');
+                    EmToast.err('网络错误，请重试');
                 },
                 complete: function () {
                     $btn.find('i').attr('class', 'fa fa-check mr-5');

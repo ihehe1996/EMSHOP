@@ -189,7 +189,7 @@ $(function () {
                         $('#ovList').html('<div class="ov-state"><i class="fa fa-exclamation-circle"></i>' +
                                           esc((res && res.msg) || '获取失败') + '</div>');
                     } else {
-                        layer.msg((res && res.msg) || '获取失败');
+                        EmToast.err((res && res.msg) || '获取失败');
                     }
                     return;
                 }
@@ -220,7 +220,7 @@ $(function () {
                 if (nextPage === 1) {
                     $('#ovList').html('<div class="ov-state"><i class="fa fa-exclamation-circle"></i>网络异常，请稍后重试</div>');
                 } else {
-                    layer.msg('网络异常');
+                    EmToast.err('网络异常');
                 }
             });
         }
@@ -281,11 +281,11 @@ $(function () {
                         link.remove();
 
                         setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 1000);
-                        layer.msg('已开始下载');
+                        EmToast.ok('已开始下载');
                     });
                 })
                 .catch(function (err) {
-                    layer.msg(err && err.message ? err.message : '下载失败，请稍后重试');
+                    EmToast.err(err && err.message ? err.message : '下载失败，请稍后重试');
                 })
                 .then(function () {
                     $btn.prop('disabled', false).text('下载源码');

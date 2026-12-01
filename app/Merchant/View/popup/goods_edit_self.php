@@ -673,7 +673,7 @@ $(function() {
         $('#goodsImgAddBtn').on('click', function() {
             var url = $.trim($('#goodsImgUrl').val());
             if (!url) {
-                layer.msg('请先输入图片URL');
+                EmToast.err('请先输入图片URL');
                 return;
             }
             addImageToList(url);
@@ -703,7 +703,7 @@ $(function() {
                     var win = layero.find('iframe')[0].contentWindow;
                     var url = win.selectMedia();
                     if (!url) {
-                        layer.msg('请先选择一张图片');
+                        EmToast.err('请先选择一张图片');
                         return;
                     }
                     layer.close(index);
@@ -730,12 +730,12 @@ $(function() {
                 }
                 var file = files[uploaded++];
                 if (!file.type.match(/image\/(jpeg|png|gif|webp)/i)) {
-                    layer.msg('仅支持 JPG、PNG、GIF、WebP 格式');
+                    EmToast.err('仅支持 JPG、PNG、GIF、WebP 格式');
                     uploadNext();
                     return;
                 }
                 if (file.size > 10 * 1024 * 1024) {
-                    layer.msg('图片大小不能超过 10MB');
+                    EmToast.err('图片大小不能超过 10MB');
                     uploadNext();
                     return;
                 }
@@ -759,13 +759,13 @@ $(function() {
                                 csrfToken = res.data.csrf_token;
                                 $('input[name="csrf_token"]').val(csrfToken);
                             }
-                            layer.msg('上传成功');
+                            EmToast.ok('上传成功');
                         } else {
-                            layer.msg(res.msg || '上传失败');
+                            EmToast.err(res.msg || '上传失败');
                         }
                     },
                     error: function() {
-                        layer.msg('网络异常，上传失败');
+                        EmToast.err('网络异常，上传失败');
                     },
                     complete: function() {
                         uploadNext();
@@ -842,12 +842,12 @@ $(function() {
                             if (res.code === 200) {
                                 csrfToken = res.data.csrf_token;
                                 $row.remove();
-                                layer.msg('删除成功');
+                                EmToast.ok('删除成功');
                             } else {
-                                layer.msg(res.msg || '删除失败');
+                                EmToast.err(res.msg || '删除失败');
                             }
                         },
-                        error: function() { layer.msg('网络异常'); }
+                        error: function() { EmToast.err('网络异常'); }
                     });
                 } else {
                     $row.remove();
@@ -952,7 +952,7 @@ $(function() {
         // ============================================================
         var openPluginConfigPopup = function(goodsType) {
             if (!goodsType) {
-                layer.msg('请先选择商品类型');
+                EmToast.err('请先选择商品类型');
                 return;
             }
             var loadingIdx = layer.load(2);
@@ -968,13 +968,13 @@ $(function() {
                 success: function(res) {
                     layer.close(loadingIdx);
                     if (res.code !== 200) {
-                        layer.msg(res.msg || '加载失败');
+                        EmToast.err(res.msg || '加载失败');
                         return;
                     }
 
                     var formHtml = res.data.html || '';
                     if (!formHtml || !$.trim(formHtml)) {
-                        layer.msg('该类型暂无配置项');
+                        EmToast.err('该类型暂无配置项');
                         return;
                     }
 
@@ -1032,7 +1032,7 @@ $(function() {
                 },
                 error: function() {
                     layer.close(loadingIdx);
-                    layer.msg('网络异常');
+                    EmToast.err('网络异常');
                 }
             });
         };
@@ -1107,14 +1107,14 @@ $(function() {
                         // 商户后台父页（/user/merchant/goods）用 _mcSelfSaved 标志在 layer end 回调里 reload 表格
                         try { parent.window._mcSelfSaved = true; } catch(e) {}
                         var index = parent.layer.getFrameIndex(window.name);
-                        parent.layer.msg(res.msg || '保存成功');
+                        (window.parent.EmToast || window.EmToast).ok(res.msg || '保存成功');
                         parent.layer.close(index);
                     } else {
-                        layer.msg(res.msg || '保存失败');
+                        EmToast.err(res.msg || '保存失败');
                     }
                 },
                 error: function() {
-                    layer.msg('网络错误，请重试');
+                    EmToast.err('网络错误，请重试');
                 },
                 complete: function() {
                     $btn.find('i').attr('class', 'fa fa-check mr-5');

@@ -990,7 +990,7 @@ $(function() {
         $('#goodsImgAddBtn').on('click', function() {
             var url = $.trim($('#goodsImgUrl').val());
             if (!url) {
-                layer.msg('请先输入图片URL');
+                EmToast.err('请先输入图片URL');
                 return;
             }
             addImageToList(url);
@@ -1028,12 +1028,12 @@ $(function() {
                 }
                 var file = files[uploaded++];
                 if (!file.type.match(/image\/(jpeg|png|gif|webp)/i)) {
-                    layer.msg('仅支持 JPG、PNG、GIF、WebP 格式');
+                    EmToast.err('仅支持 JPG、PNG、GIF、WebP 格式');
                     uploadNext();
                     return;
                 }
                 if (file.size > 10 * 1024 * 1024) {
-                    layer.msg('图片大小不能超过 10MB');
+                    EmToast.err('图片大小不能超过 10MB');
                     uploadNext();
                     return;
                 }
@@ -1057,13 +1057,13 @@ $(function() {
                                 csrfToken = res.data.csrf_token;
                                 $('input[name="csrf_token"]').val(csrfToken);
                             }
-                            layer.msg('上传成功');
+                            EmToast.ok('上传成功');
                         } else {
-                            layer.msg(res.msg || '上传失败');
+                            EmToast.err(res.msg || '上传失败');
                         }
                     },
                     error: function() {
-                        layer.msg('网络异常，上传失败');
+                        EmToast.err('网络异常，上传失败');
                     },
                     complete: function() {
                         layer.close(loadingIdx);
@@ -1155,12 +1155,12 @@ $(function() {
                             if (res.code === 200) {
                                 csrfToken = res.data.csrf_token;
                                 $row.remove();
-                                layer.msg('删除成功');
+                                EmToast.ok('删除成功');
                             } else {
-                                layer.msg(res.msg || '删除失败');
+                                EmToast.err(res.msg || '删除失败');
                             }
                         },
-                        error: function() { layer.msg('网络异常'); }
+                        error: function() { EmToast.err('网络异常'); }
                     });
                 } else {
                     $row.remove();
@@ -1254,7 +1254,7 @@ $(function() {
                     cfg.level_prices = next;
                     writeSpecConfigs($row, cfg);
                     layer.close(idx);
-                    layer.msg('已保存');
+                    EmToast.ok('已保存');
                 },
                 end: function () { $('#specLevelPriceModal').hide(); } // 关闭后 hide 回去，避免 body 底部出现残影
             });
@@ -1307,7 +1307,7 @@ $(function() {
                     cfg.user_labels = nextLabels;
                     writeSpecConfigs($row, cfg);
                     layer.close(idx);
-                    layer.msg('已保存');
+                    EmToast.ok('已保存');
                 },
                 end: function () { $('#specUserPriceModal').hide(); }
             });
@@ -1366,7 +1366,7 @@ $(function() {
             var label = $(this).data('label');
             // 去重
             if ($('#specUserPriceList tr[data-user-id="' + uid + '"]').length > 0) {
-                layer.msg('该用户已在列表中');
+                EmToast.err('该用户已在列表中');
                 return;
             }
             $('#specUserPriceList').append(buildUserPriceRow(uid, label, ''));
@@ -1420,7 +1420,7 @@ $(function() {
                     cfg2.images = collectSpecImages();
                     writeSpecConfigs(_specImagesRow, cfg2);
                     layer.close(idx);
-                    layer.msg('已保存');
+                    EmToast.ok('已保存');
                 },
                 end: function () {
                     _specImagesRow = null;
@@ -1431,7 +1431,7 @@ $(function() {
         // 规格图片弹窗里的按钮处理（复用商品图片逻辑，但独立 ID）
         $(document).on('click', '#specImagesAddBtn', function () {
             var url = $.trim($('#specImagesUrl').val());
-            if (!url) { layer.msg('请先输入图片 URL'); return; }
+            if (!url) { EmToast.err('请先输入图片 URL'); return; }
             $('#specImagesPreviewList').append(
                 '<div class="image-preview-item" data-url="' + url + '">' +
                     '<img src="' + url + '" class="img-clickable">' +
@@ -1605,7 +1605,7 @@ $(function() {
         // ============================================================
         var openPluginConfigPopup = function(goodsType) {
             if (!goodsType) {
-                layer.msg('请先选择商品类型');
+                EmToast.err('请先选择商品类型');
                 return;
             }
             var loadingIdx = layer.load(2);
@@ -1621,13 +1621,13 @@ $(function() {
                 success: function(res) {
                     layer.close(loadingIdx);
                     if (res.code !== 200) {
-                        layer.msg(res.msg || '加载失败');
+                        EmToast.err(res.msg || '加载失败');
                         return;
                     }
 
                     var formHtml = res.data.html || '';
                     if (!formHtml || !$.trim(formHtml)) {
-                        layer.msg('该类型暂无配置项');
+                        EmToast.err('该类型暂无配置项');
                         return;
                     }
 
@@ -1689,7 +1689,7 @@ $(function() {
                 },
                 error: function() {
                     layer.close(loadingIdx);
-                    layer.msg('网络异常');
+                    EmToast.err('网络异常');
                 }
             });
         };
@@ -1751,14 +1751,14 @@ $(function() {
                         }
                         try { parent.window._goodsPopupSaved = true; } catch(e) {}
                         var index = parent.layer.getFrameIndex(window.name);
-                        parent.layer.msg(res.msg || '保存成功');
+                        (window.parent.EmToast || window.EmToast).ok(res.msg || '保存成功');
                         parent.layer.close(index);
                     } else {
-                        layer.msg(res.msg || '保存失败');
+                        EmToast.err(res.msg || '保存失败');
                     }
                 },
                 error: function() {
-                    layer.msg('网络错误，请重试');
+                    EmToast.err('网络错误，请重试');
                 },
                 complete: function() {
                     $btn.find('i').attr('class', 'fa fa-check');

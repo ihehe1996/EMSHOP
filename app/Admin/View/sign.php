@@ -27,6 +27,8 @@ $siteTitle = $siteName !== '' ? $siteName : 'EMSHOP';
     <title>后台登录 - <?php echo htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8'); ?></title>
     <link rel="icon" href="<?php echo htmlspecialchars(site_favicon_href(), ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="stylesheet" href="/content/static/lib/layui-v2.13.5/layui/css/layui.css">
+    <!-- 全站统一提示（EmToast）样式：必须排在 layui.css 之后才能盖掉它的默认白底 -->
+    <link rel="stylesheet" href="/content/static/css/em-toast.css?v=<?= EM_VERSION ?>">
     <link rel="stylesheet" href="/content/static/admin/css/reset-layui.css?v=<?= EM_VERSION ?>">
     <link rel="stylesheet" href="/content/static/admin/css/sign.css?v=<?= EM_VERSION ?>">
     <?php doAction('admin_sign_head'); ?>
@@ -76,6 +78,8 @@ if (typeof jQuery !== 'undefined' && typeof jQuery.trim !== 'function') {
 }
 </script>
 <script src="/content/static/lib/layui-v2.13.5/layui/layui.js"></script>
+<!-- 全站统一提示（EmToast）：登录结果提示走它，和后台其它页面保持一致 -->
+<script src="/content/static/js/em-toast.js?v=<?= EM_VERSION ?>"></script>
 <script src="/content/static/admin/js/sign.js?v=<?= EM_VERSION ?>"></script>
 <?php doAction('admin_sign_footer'); ?>
 </body>

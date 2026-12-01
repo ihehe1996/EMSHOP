@@ -84,16 +84,16 @@ $(function () {
                             $('#userLevelForm input[name=csrf_token]').val(res.data.csrf_token);
                         }
                         parent.window._userPopupSaved = true;
-                        parent.layer.msg(res.msg || '保存成功');
+                        (window.parent.EmToast || window.EmToast).ok(res.msg || '保存成功');
                         var index = parent.layer.getFrameIndex(window.name);
                         parent.layer.close(index);
                     } else {
-                        layer.msg(res.msg || '保存失败');
+                        EmToast.err(res.msg || '保存失败');
                         $btn.prop('disabled', false).html('<i class="fa fa-check mr-5"></i>保存');
                     }
                 },
                 error: function () {
-                    layer.msg('网络异常');
+                    EmToast.err('网络异常');
                     $btn.prop('disabled', false).html('<i class="fa fa-check mr-5"></i>保存');
                 }
             });

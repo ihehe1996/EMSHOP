@@ -381,7 +381,7 @@ $(function () {
         // 立即支付：下单 → 拿到 pay_url → 顶层跳转到收银台
         $(document).off('click.buyModalConfirm').on('click.buyModalConfirm', '#buyModalConfirm:not(:disabled)', function () {
             var code = $('.buy-modal__method.is-active').attr('data-code') || '';
-            if (!code) { layui.layer.msg('请先选择支付方式'); return; }
+            if (!code) { EmToast.err('请先选择支付方式'); return; }
 
             var $btn = $(this);
             var origHtml = $btn.html();
@@ -406,7 +406,7 @@ $(function () {
                 }
                 if (!resp || resp.code !== 200 || !resp.data || !resp.data.pay_url) {
                     layui.layer.close(loadingIdx);
-                    layui.layer.msg((resp && resp.msg) || '下单失败');
+                    EmToast.err((resp && resp.msg) || '下单失败');
                     $btn.prop('disabled', false).html(origHtml);
                     return;
                 }
@@ -419,7 +419,7 @@ $(function () {
                 }
             }).fail(function () {
                 layui.layer.close(loadingIdx);
-                layui.layer.msg('网络异常，请稍后重试');
+                EmToast.err('网络异常，请稍后重试');
                 $btn.prop('disabled', false).html(origHtml);
             });
         });

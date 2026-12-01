@@ -349,7 +349,7 @@ $(function () {
                         $('#cwList').html('<div class="cw-state"><i class="fa fa-exclamation-circle"></i>' +
                                           esc((res && res.msg) || '获取失败') + '</div>');
                     } else {
-                        layer.msg((res && res.msg) || '获取失败');
+                        EmToast.err((res && res.msg) || '获取失败');
                     }
                     return;
                 }
@@ -398,7 +398,7 @@ $(function () {
                 if (nextPage === 1) {
                     $('#cwList').html('<div class="cw-state"><i class="fa fa-exclamation-circle"></i>网络异常，请稍后重试</div>');
                 } else {
-                    layer.msg('网络异常');
+                    EmToast.err('网络异常');
                 }
             });
         }
@@ -426,14 +426,14 @@ $(function () {
 
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(code).then(function () {
-                    layer.msg('已复制');
+                    EmToast.ok('已复制');
                 }, function () {
-                    layer.msg('复制失败');
+                    EmToast.err('复制失败');
                 });
                 return;
             }
             var $ta = $('<textarea>').val(code).css({ position: 'fixed', top: 0, left: 0, opacity: 0 }).appendTo('body').select();
-            try { document.execCommand('copy'); layer.msg('已复制'); } catch (e) { layer.msg('复制失败'); }
+            try { document.execCommand('copy'); EmToast.ok('已复制'); } catch (e) { EmToast.err('复制失败'); }
             $ta.remove();
         });
 
@@ -479,7 +479,7 @@ $(function () {
                 }
 
                 var data = res.data || {};
-                layer.msg('已生成激活码，扣费 ¥' + money(data.cost));
+                EmToast.ok('已生成激活码，扣费 ¥' + money(data.cost));
 
                 /* 新码一定在「未使用」里，停在已使用页会看不到刚生成的码 */
                 if (usage !== 'unused') {

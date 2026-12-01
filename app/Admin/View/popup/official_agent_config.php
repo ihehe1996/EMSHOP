@@ -241,7 +241,7 @@ $(function () {
 
                 fill((res.data && res.data.config) || {});
                 $('#agPassword').val('');
-                layer.msg('已保存');
+                EmToast.ok('已保存');
             }).fail(function () {
                 $btn.prop('disabled', false).text('保存');
                 showError('网络异常，请稍后重试');

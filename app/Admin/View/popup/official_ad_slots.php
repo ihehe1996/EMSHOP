@@ -265,7 +265,7 @@ $(function () {
                         $('#osList').html('<div class="os-state"><i class="fa fa-exclamation-circle"></i>' +
                                           esc((res && res.msg) || '获取失败') + '</div>');
                     } else {
-                        layer.msg((res && res.msg) || '获取失败');
+                        EmToast.err((res && res.msg) || '获取失败');
                     }
                     return;
                 }
@@ -296,7 +296,7 @@ $(function () {
                 if (nextPage === 1) {
                     $('#osList').html('<div class="os-state"><i class="fa fa-exclamation-circle"></i>网络异常，请稍后重试</div>');
                 } else {
-                    layer.msg('网络异常');
+                    EmToast.err('网络异常');
                 }
             });
         }
@@ -334,7 +334,7 @@ $(function () {
             var afterSave = function () {
                 try { delete win.__osAfterSave; } catch (e) {}
                 try { delete window.__osAfterSave; } catch (e) {}
-                layer.msg('已保存');
+                EmToast.ok('已保存');
                 search();
             };
 
@@ -358,13 +358,13 @@ $(function () {
 
             post({ _action: 'official_ad_slot_status', id: id, status: status }).done(function (res) {
                 if (!res || res.code !== 200) {
-                    layer.msg((res && res.msg) || '操作失败');
+                    EmToast.err((res && res.msg) || '操作失败');
                     return;
                 }
-                layer.msg(status === 1 ? '已启用' : '已停用');
+                if (status === 1) { EmToast.ok('已启用'); } else { EmToast.off('已停用'); }
                 search();
             }).fail(function () {
-                layer.msg('网络异常');
+                EmToast.err('网络异常');
             }).always(function () {
                 busy = false;
             });
@@ -376,13 +376,13 @@ $(function () {
 
             post({ _action: 'official_ad_slot_move', id: id, direction: direction }).done(function (res) {
                 if (!res || res.code !== 200) {
-                    layer.msg((res && res.msg) || '操作失败');
+                    EmToast.err((res && res.msg) || '操作失败');
                     return;
                 }
-                layer.msg('顺序已调整');
+                EmToast.ok('顺序已调整');
                 search();
             }).fail(function () {
-                layer.msg('网络异常');
+                EmToast.err('网络异常');
             }).always(function () {
                 busy = false;
             });
@@ -401,13 +401,13 @@ $(function () {
 
                 post({ _action: 'official_ad_slot_delete', id: id }).done(function (res) {
                     if (!res || res.code !== 200) {
-                        layer.msg((res && res.msg) || '删除失败');
+                        EmToast.err((res && res.msg) || '删除失败');
                         return;
                     }
-                    layer.msg('已删除');
+                    EmToast.ok('已删除');
                     search();
                 }).fail(function () {
-                    layer.msg('网络异常');
+                    EmToast.err('网络异常');
                 }).always(function () {
                     busy = false;
                 });

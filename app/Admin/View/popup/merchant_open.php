@@ -202,9 +202,9 @@ $(function () {
         });
 
         $('#mchOpenSubmitBtn').on('click', function () {
-            if (!$('#mchOpenUserId').val()) { layer.msg('请选择商户主'); return; }
-            if (!$('select[name="level_id"]').val()) { layer.msg('请选择等级'); return; }
-            if (!$.trim($('#mchOpenName').val())) { layer.msg('请填写店铺名'); return; }
+            if (!$('#mchOpenUserId').val()) { EmToast.err('请选择商户主'); return; }
+            if (!$('select[name="level_id"]').val()) { EmToast.err('请选择等级'); return; }
+            if (!$.trim($('#mchOpenName').val())) { EmToast.err('请填写店铺名'); return; }
 
             var $btn = $(this);
             $btn.find('i').attr('class', 'fa fa-refresh admin-spin mr-5');
@@ -222,13 +222,13 @@ $(function () {
                         }
                         try { parent.window._mchPopupSaved = true; } catch(e) {}
                         var index = parent.layer.getFrameIndex(window.name);
-                        parent.layer.msg(res.msg || '开通成功');
+                        (window.parent.EmToast || window.EmToast).ok(res.msg || '开通成功');
                         parent.layer.close(index);
                     } else {
-                        layer.msg(res.msg || '开通失败');
+                        EmToast.err(res.msg || '开通失败');
                     }
                 },
-                error: function () { layer.msg('网络错误，请重试'); },
+                error: function () { EmToast.err('网络错误，请重试'); },
                 complete: function () {
                     $btn.find('i').attr('class', 'fa fa-check mr-5');
                     $btn.prop('disabled', false);
