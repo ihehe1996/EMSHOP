@@ -98,7 +98,22 @@ final class SystemLogModel extends Model
         ]);
 
         $row = $this->db->fetchOne('SELECT LAST_INSERT_ID() AS id', []);
-        return (int) ($row['id'] ?? 0);
+        $id = (int) ($row['id'] ?? 0);
+
+        // 警告/错误同步落文件日志：库里只保留可检索的摘要，排障要的完整上下文
+        // （堆栈、上游原始响应等）在 content/logs/YYYY-MM/YYYY-MM-DD.log 里。
+        // 普通 info 不进文件，避免把审计流水写成噪音；写文件失败不影响业务。
+        if ($level === 'warning' || $level === 'error') {
+            try {
+                \App\Support\Logger::log($level, '[' . $type . '] ' . $action . ': ' . $message, $detail + [
+                    'user_id'  => $userId,
+                    'username' => $username,
+                ]);
+            } catch (\Throwable $ignore) {
+            }
+        }
+
+        return $id;
     }
 
     /**

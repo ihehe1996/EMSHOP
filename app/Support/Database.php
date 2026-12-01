@@ -794,6 +794,7 @@ final class Database
             // 异常消息 + **绝对文件路径 + 行号**直接渲染在错误页上（见 Emmsg::render）。
             // 数据库一挂，任何访客都能看到这些。真实原因只写 PHP 错误日志。
             error_log('[EMSHOP] 数据库连接失败：' . $e->getMessage());
+            $this->logConnectionFailure('mysqli', $e);
 
             if (PHP_SAPI === 'cli') {
                 throw new \RuntimeException('数据库连接失败，请检查数据库配置', 0, $e);
@@ -833,7 +834,28 @@ final class Database
             // display_errors 的环境会连绝对路径一起显示给访客。
             // 这里记真实原因，抛一个不含敏感信息的异常，保持「失败即抛错」的原有契约。
             error_log('[EMSHOP] 数据库连接失败：' . $e->getMessage());
+            $this->logConnectionFailure('pdo', $e);
             throw new \RuntimeException('数据库连接失败，请检查数据库配置', 0, $e);
+        }
+    }
+
+    /**
+     * 连接失败落文件日志。
+     *
+     * 数据库挂了的时候，文件日志是唯一还能写的通道 —— 系统日志表此时也写不进去。
+     * class_exists 兜底：极早期（自动加载器尚未注册）调用时直接跳过。
+     */
+    private function logConnectionFailure(string $driver, \Throwable $e): void
+    {
+        try {
+            if (!class_exists(\App\Support\Logger::class)) {
+                return;
+            }
+            \App\Support\Logger::error('数据库连接失败', [
+                'driver' => $driver,
+                'error'  => $e->getMessage(),
+            ]);
+        } catch (\Throwable $ignore) {
         }
     }
 

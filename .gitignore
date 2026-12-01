@@ -22,6 +22,10 @@ AGENTS.md
 !/content/cache/.gitkeep
 !/content/tmp/.gitkeep
 !/content/uploads/.gitkeep
+
+# 程序日志（按天切文件、按月建目录），不提交
+/content/logs/*
+!/content/logs/.gitkeep
 /content/server/*.pid
 /content/server/*.log
 /content/server/*.heartbeat

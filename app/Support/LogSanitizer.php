@@ -73,13 +73,15 @@ final class LogSanitizer
      * 把 `password=xxx` / `token: xxx` / `api_key=xxx` 这类赋值里的值打码。
      *
      * 值的匹配要么是带引号的串，要么是不含空白的连续串。
+     * 键名允许被引号包住（JSON：`"token":"xxx"`、`'password': 'xxx'`），
+     * 否则 Logger 结构化写入的 context 里的密钥会漏网。
      */
     private function maskAssignments(string $message): string
     {
         $keywords = 'password|passwd|pwd|secret|token|api_key|apikey|private_key|app_secret|sign|signature|card_pwd|key';
 
         return preg_replace(
-            '/\b(' . $keywords . ')(\s*[=:]\s*)(\'[^\']*\'|"[^"]*"|[^\s,;&]+)/i',
+            '/("?\b(?:' . $keywords . ')\b"?)(\s*[=:]\s*)(\'[^\']*\'|"[^"]*"|[^\s,;&}]+)/i',
             '$1$2***',
             $message
         ) ?? $message;
