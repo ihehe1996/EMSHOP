@@ -13,6 +13,9 @@ namespace App\Support;
  *   可用环境变量 EM_LOG_DIR（.env 或系统环境变量）或同名常量覆盖，
  *   相对路径按项目根解析。
  *
+ * 每条日志一行：时间 / 级别 / req / IP / 消息 / 上下文 JSON，整条写在同一行，
+ * 方便 grep、tail，也方便脚本按行解析。
+ *
  * 与 em_system_log 的分工：
  *   - 这张表记**业务审计**（谁在后台做了什么），要检索、要挂后台 UI；
  *   - 本类记**程序日志**（报错、未捕获异常、致命错误、运行上下文），
@@ -26,7 +29,9 @@ namespace App\Support;
  *
  * 设计约束：
  *   - 任何情况下都不抛异常、不影响业务主流程；
- *   - 写入前统一过 LogSanitizer（日志目录在 web 根内，订单号/邮箱/令牌不能落明文）；
+ *   - 不做字段脱敏：日志内容原样记录，访问控制由站点负责
+ *     （content/logs 已配 web.config / .htaccess 拦截，直连返回 404）；
+ *   - 只做 UTF-8 清洗与长度截断；
  *   - 方法签名对齐 PSR-3 的 debug/info/warning/error + context，
  *     将来换 Monolog 之类的实现，调用点不用改。
  */
@@ -45,6 +50,15 @@ final class Logger
 
     /** 堆栈最多保留的行数 */
     private const MAX_TRACE_LINES = 30;
+
+    /** 参数日志：单个值最多保留的字符数 */
+    private const PARAM_MAX_VALUE_CHARS = 200;
+
+    /** 参数日志：参数 JSON 的总上限（字节），超出只留预览 */
+    private const PARAM_MAX_JSON_BYTES = 4096;
+
+    /** 参数日志：JSON 请求体的读取上限（字节） */
+    private const PARAM_BODY_MAX_BYTES = 65536;
 
     /** @var bool 全局处理器是否已注册 */
     private static $handlersRegistered = false;
@@ -233,10 +247,15 @@ final class Logger
      * 只在 HTTP 请求下生效（CLI / 常驻 worker 跳过）。在 shutdown 阶段写，
      * 所以能拿到最终状态码和总耗时，未捕获异常也能记到。
      *
-     * 记录内容：方法 + 主机 + URI -> 状态码、耗时、操作者、是否 Ajax。
-     * 不记请求体；URI 会截断并过 LogSanitizer（订单号、邮箱、令牌不落明文）。
+     * 记录内容：方法 + 主机 + URI -> 状态码、耗时、操作者、是否 Ajax，
+     * 以及请求头（含 Cookie）和请求参数（GET / POST / JSON body / 上传文件元信息）。
      *
-     * 用环境变量 EM_LOG_REQUEST=0 / off / false 可整体关闭。
+     * 请求头与参数都原样记录（不做字段打码）：单值截断、总量封顶，保证单行不被撑爆；
+     * 上传文件只记字段名、文件名、大小、MIME，不记内容。
+     *
+     * 用环境变量 EM_LOG_REQUEST=0 / off / false 可整体关闭；
+     * EM_LOG_REQUEST_PARAMS=0 / off / false 可只关参数；
+     * EM_LOG_REQUEST_HEADERS=0 / off / false 可只关请求头。
      */
     public static function registerRequestLogging(): void
     {
@@ -250,8 +269,7 @@ final class Logger
             return;
         }
 
-        $flag = defined('EM_LOG_REQUEST') ? trim((string) EM_LOG_REQUEST) : self::envValue('EM_LOG_REQUEST');
-        if ($flag !== '' && in_array(strtolower($flag), ['0', 'false', 'off', 'no'], true)) {
+        if (!self::envEnabled('EM_LOG_REQUEST', true)) {
             return;
         }
 
@@ -278,6 +296,16 @@ final class Logger
                     $context['ajax'] = 1;
                 }
 
+                $headers = self::requestHeaders();
+                if ($headers !== []) {
+                    $context['headers'] = $headers;
+                }
+
+                $params = self::requestParams();
+                if ($params !== []) {
+                    $context['params'] = $params;
+                }
+
                 self::log('info', $method . ' ' . $host . $uri . ' -> ' . ($status > 0 ? $status : '-'), $context);
             } catch (\Throwable $ignore) {
                 // 访问日志失败不影响响应
@@ -290,7 +318,7 @@ final class Logger
      */
     private static function requestUser(): string
     {
-        $adminKey = defined('EM_AUTH_SESSION_KEY') ? (string) EM_AUTH_SESSION_KEY : 'em_admin_auth';
+        $adminKey = defined('EM_AUTH_SESSION_KEY') ? (string) constant('EM_AUTH_SESSION_KEY') : 'em_admin_auth';
         $admin = $_SESSION[$adminKey] ?? null;
         if (is_array($admin) && (int) ($admin['id'] ?? 0) > 0) {
             return 'admin:' . (int) $admin['id'];
@@ -302,6 +330,258 @@ final class Logger
         }
 
         return 'guest';
+    }
+
+    /**
+     * 收集本次请求的请求头，原样记录（含 Cookie / Authorization 等）。
+     *
+     * 从 $_SERVER 还原：HTTP_* 转回原始头名，另补 Content-Type / Content-Length。
+     * 用环境变量 EM_LOG_REQUEST_HEADERS=0 / off / false 可关闭。
+     *
+     * @return array<string, string>
+     */
+    private static function requestHeaders(): array
+    {
+        if (!self::envEnabled('EM_LOG_REQUEST_HEADERS', true)) {
+            return [];
+        }
+
+        $headers = [];
+        foreach ($_SERVER as $key => $value) {
+            if (!is_string($key) || !is_string($value)) {
+                continue;
+            }
+
+            if (strncmp($key, 'HTTP_', 5) === 0) {
+                $name = substr($key, 5);
+            } elseif ($key === 'CONTENT_TYPE' || $key === 'CONTENT_LENGTH') {
+                $name = $key;
+            } else {
+                continue;
+            }
+
+            // HTTP_USER_AGENT → User-Agent
+            $name = ucwords(strtolower(str_replace('_', '-', $name)), '-');
+            $headers[$name] = self::truncateParam($value);
+
+            if (count($headers) >= 40) {
+                break;
+            }
+        }
+
+        return $headers;
+    }
+
+    /**
+     * 收集本次请求的参数：GET / POST / JSON body / 上传文件元信息。
+     *
+     * 参数原样记录，不做字段打码；单值截断；参数总量超限只留预览。
+     * 文件只记元信息，不读内容。
+     *
+     * @return array<string, mixed>
+     */
+    private static function requestParams(): array
+    {
+        if (!self::envEnabled('EM_LOG_REQUEST_PARAMS', true)) {
+            return [];
+        }
+
+        $params = [];
+
+        $get = self::normalizeParams($_GET);
+        if ($get !== []) {
+            $params['get'] = $get;
+        }
+
+        $post = self::normalizeParams($_POST);
+        if ($post !== []) {
+            $params['post'] = $post;
+        }
+
+        // application/json 请求不会填充 $_POST，参数在 php://input 里
+        if ($post === []
+            && stripos((string) ($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json') !== false
+        ) {
+            $raw = self::readRawBody();
+            if ($raw !== '') {
+                // 非 UTF-8 的请求体（老客户端 GBK、乱码扫描器）会让 json_decode 失败、
+                // json_encode 把整段降级成 null，先洗成合法 UTF-8 再处理
+                $raw = self::scrubUtf8($raw);
+                $decoded = json_decode($raw, true);
+                $params['post'] = is_array($decoded) ? self::normalizeParams($decoded) : self::truncateParam($raw);
+            }
+        }
+
+        $files = self::fileParams();
+        if ($files !== []) {
+            $params['files'] = $files;
+        }
+
+        // 总量兜底：参数占了整行上限就没有堆栈/状态码的位置了，超限只留预览
+        $json = json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR);
+        if (is_string($json) && strlen($json) > self::PARAM_MAX_JSON_BYTES) {
+            return [
+                '_truncated' => true,
+                '_bytes'     => strlen($json),
+                '_preview'   => mb_substr($json, 0, self::PARAM_MAX_JSON_BYTES),
+            ];
+        }
+
+        return $params;
+    }
+
+    /**
+     * 递归规范化参数：UTF-8 清洗 + 单值截断，不做字段打码。
+     *
+     * @param array<mixed> $params
+     * @return array<mixed>
+     */
+    private static function normalizeParams(array $params, int $depth = 0): array
+    {
+        if ($depth > 3) {
+            return ['_nested' => 'too_deep'];
+        }
+
+        $out = [];
+        foreach ($params as $key => $value) {
+            $name = self::scrubUtf8((string) $key);
+
+            if (is_array($value)) {
+                $out[$name] = self::normalizeParams($value, $depth + 1);
+            } elseif (is_string($value)) {
+                $out[$name] = self::truncateParam($value);
+            } elseif (is_int($value) || is_float($value) || is_bool($value) || $value === null) {
+                $out[$name] = $value;
+            } else {
+                $out[$name] = '***';
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * 单值截断：参数里可能有整段商品详情，不截断会把日志撑爆。
+     */
+    private static function truncateParam(string $value): string
+    {
+        $value = self::scrubUtf8($value);
+
+        if (mb_strlen($value) <= self::PARAM_MAX_VALUE_CHARS) {
+            return $value;
+        }
+
+        return mb_substr($value, 0, self::PARAM_MAX_VALUE_CHARS) . '...(' . strlen($value) . 'B)';
+    }
+
+    /**
+     * 把非 UTF-8 的字节串洗成合法 UTF-8（非法字节替换为 U+FFFD）。
+     *
+     * 日志最终要 json_encode，遇到非法 UTF-8 会把整个值降级成 null；
+     * 请求参数、异常消息都可能带乱码，写入前统一处理。
+     */
+    private static function scrubUtf8(string $value): string
+    {
+        if ($value === '' || mb_check_encoding($value, 'UTF-8')) {
+            return $value;
+        }
+
+        if (function_exists('mb_scrub')) {
+            return (string) mb_scrub($value, 'UTF-8');
+        }
+
+        return (string) mb_convert_encoding($value, 'UTF-8', 'UTF-8');
+    }
+
+    /**
+     * 递归清洗 context 里的字符串，保证 json_encode 不会因非法 UTF-8 产 null。
+     *
+     * @param array<mixed> $context
+     * @return array<mixed>
+     */
+    private static function scrubContext(array $context, int $depth = 0): array
+    {
+        if ($depth > 4) {
+            return ['_nested' => 'too_deep'];
+        }
+
+        $out = [];
+        foreach ($context as $key => $value) {
+            $name = is_string($key) ? self::scrubUtf8($key) : $key;
+
+            if (is_string($value)) {
+                $out[$name] = self::scrubUtf8($value);
+            } elseif (is_array($value)) {
+                $out[$name] = self::scrubContext($value, $depth + 1);
+            } else {
+                $out[$name] = $value;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * 读取原始请求体（仅 JSON 请求用，读取上限 PARAM_BODY_MAX_BYTES）。
+     */
+    private static function readRawBody(): string
+    {
+        $fp = @fopen('php://input', 'rb');
+        if (!is_resource($fp)) {
+            return '';
+        }
+
+        $raw = @stream_get_contents($fp, self::PARAM_BODY_MAX_BYTES);
+        @fclose($fp);
+
+        return is_string($raw) ? $raw : '';
+    }
+
+    /**
+     * 上传文件只记字段名、文件名、大小、MIME —— 不读内容、不记临时路径。
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private static function fileParams(): array
+    {
+        if (empty($_FILES) || !is_array($_FILES)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($_FILES as $field => $info) {
+            if (!is_array($info)) {
+                continue;
+            }
+
+            $name = $info['name'] ?? null;
+            if (is_array($name)) {
+                $out[(string) $field] = ['count' => count($name)];
+                continue;
+            }
+
+            $out[(string) $field] = [
+                'name' => self::truncateParam((string) ($info['name'] ?? '')),
+                'size' => (int) ($info['size'] ?? 0),
+                'type' => self::truncateParam((string) ($info['type'] ?? '')),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * 读布尔型开关：常量 → 环境变量 → 默认值。
+     * 0 / false / off / no 视为关闭。
+     */
+    private static function envEnabled(string $key, bool $default): bool
+    {
+        $value = defined($key) ? trim((string) constant($key)) : self::envValue($key);
+        if ($value === '') {
+            return $default;
+        }
+
+        return !in_array(strtolower($value), ['0', 'false', 'off', 'no'], true);
     }
 
     /**
@@ -381,11 +661,12 @@ final class Logger
             $line = '[' . date('Y-m-d H:i:s', $now) . '] [' . strtoupper($level) . ']'
                 . ' [req:' . self::requestId() . ']'
                 . ' [' . self::clientIp() . '] '
-                . $message;
+                . self::scrubUtf8($message);
 
             if ($context !== []) {
+                // 非法 UTF-8 会让 json_encode 把整个值降级成 null，先洗一遍
                 $json = json_encode(
-                    $context,
+                    self::scrubContext($context),
                     JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR
                 );
                 if (is_string($json) && $json !== '') {
@@ -393,10 +674,7 @@ final class Logger
                 }
             }
 
-            // 日志目录在 web 根内，访问控制之外还有这道脱敏兜底：
-            // 订单号、邮箱、手机号、哈希/令牌都不落明文
-            $line = (new LogSanitizer())->sanitize($line);
-
+            // 单行上限：堆栈或超长参数不至于把一行写到不可读
             if (strlen($line) > self::MAX_LINE_BYTES) {
                 $line = mb_strcut($line, 0, self::MAX_LINE_BYTES) . ' ...[truncated]';
             }
@@ -424,7 +702,7 @@ final class Logger
     {
         $root = defined('EM_ROOT') ? (string) EM_ROOT : dirname(__DIR__, 2);
 
-        $configured = defined('EM_LOG_DIR') ? trim((string) EM_LOG_DIR) : self::envValue('EM_LOG_DIR');
+        $configured = defined('EM_LOG_DIR') ? trim((string) constant('EM_LOG_DIR')) : self::envValue('EM_LOG_DIR');
         if ($configured !== '') {
             $isAbsolute = $configured[0] === '/'
                 || $configured[0] === '\\'
@@ -438,7 +716,7 @@ final class Logger
 
     private static function minLevel(): string
     {
-        $level = defined('EM_LOG_LEVEL') ? (string) EM_LOG_LEVEL : self::envValue('EM_LOG_LEVEL');
+        $level = defined('EM_LOG_LEVEL') ? (string) constant('EM_LOG_LEVEL') : self::envValue('EM_LOG_LEVEL');
         $level = strtolower(trim($level));
 
         return isset(self::LEVELS[$level]) ? $level : 'info';

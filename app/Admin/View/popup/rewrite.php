@@ -45,7 +45,7 @@ $guides = [
         'steps' => [
             [
                 'title' => '1. 在站点配置中添加以下规则',
-                'code'  => 'location ~* ^/content/(uploads|uploadfile|cache|tmp)/.*\.php(/|$) {
+                'code'  => 'location ~* ^/content/(log|uploads|uploadfile|cache|tmp)/.*\.php(/|$) {
     return 404;
 }
 location / {
