@@ -144,11 +144,11 @@ em_register_facade_aliases();
 // 程序日志：PHP 错误 / 未捕获异常 / 致命错误统一落文件
 //   content/logs/YYYY-MM/YYYY-MM-DD.log（路径可用 EM_LOG_DIR 覆盖）
 // 必须在其它启动逻辑之前注册，才能兜住启动阶段的错误；写入不依赖数据库。
-\App\Support\Logger::registerErrorHandlers();
+\App\Support\Logger::registerErrorHandlers(); // 暂时关闭日志记录
 
 // 访问日志：每个 HTTP 请求记一行（方法 / URI / 状态码 / 耗时 / 操作者）
 // 可用 EM_LOG_REQUEST=0 关闭；CLI 与常驻 worker 不记录。
-\App\Support\Logger::registerRequestLogging();
+// \App\Support\Logger::registerRequestLogging(); // 暂时关闭日志记录
 
 // 后台入口路径：默认 /admin，可在 .env 里用 EM_APP_ADMIN_ENTRY 改成 /xadmin 等。
 // 后台路由与后台所有链接（视图 / 控制器 / JS 全局）都读这个常量。
