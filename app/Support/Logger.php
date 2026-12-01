@@ -224,6 +224,86 @@ final class Logger
         });
     }
 
+    /** @var bool 请求访问日志是否已注册 */
+    private static $requestLoggingRegistered = false;
+
+    /**
+     * 注册「每个请求记一行」的访问日志。
+     *
+     * 只在 HTTP 请求下生效（CLI / 常驻 worker 跳过）。在 shutdown 阶段写，
+     * 所以能拿到最终状态码和总耗时，未捕获异常也能记到。
+     *
+     * 记录内容：方法 + 主机 + URI -> 状态码、耗时、操作者、是否 Ajax。
+     * 不记请求体；URI 会截断并过 LogSanitizer（订单号、邮箱、令牌不落明文）。
+     *
+     * 用环境变量 EM_LOG_REQUEST=0 / off / false 可整体关闭。
+     */
+    public static function registerRequestLogging(): void
+    {
+        if (self::$requestLoggingRegistered) {
+            return;
+        }
+        self::$requestLoggingRegistered = true;
+
+        // CLI / Swoole 等常驻进程不是 HTTP 请求，不记
+        if (PHP_SAPI === 'cli') {
+            return;
+        }
+
+        $flag = defined('EM_LOG_REQUEST') ? trim((string) EM_LOG_REQUEST) : self::envValue('EM_LOG_REQUEST');
+        if ($flag !== '' && in_array(strtolower($flag), ['0', 'false', 'off', 'no'], true)) {
+            return;
+        }
+
+        $start = microtime(true);
+
+        register_shutdown_function(static function () use ($start): void {
+            try {
+                $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
+                $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+                $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+
+                // 查询串可能很长（回调、筛选参数），截断避免单行失控
+                if (strlen($uri) > 300) {
+                    $uri = substr($uri, 0, 300) . '...';
+                }
+
+                $status = function_exists('http_response_code') ? (int) http_response_code() : 0;
+
+                $context = [
+                    'ms'  => round((microtime(true) - $start) * 1000, 1),
+                    'uid' => self::requestUser(),
+                ];
+                if (!empty($_SERVER['HTTP_X_REQUESTED_WITH'])) {
+                    $context['ajax'] = 1;
+                }
+
+                self::log('info', $method . ' ' . $host . $uri . ' -> ' . ($status > 0 ? $status : '-'), $context);
+            } catch (\Throwable $ignore) {
+                // 访问日志失败不影响响应
+            }
+        });
+    }
+
+    /**
+     * 当前请求的操作者：后台管理员优先，其次前台用户，都没有记为 guest。
+     */
+    private static function requestUser(): string
+    {
+        $adminKey = defined('EM_AUTH_SESSION_KEY') ? (string) EM_AUTH_SESSION_KEY : 'em_admin_auth';
+        $admin = $_SESSION[$adminKey] ?? null;
+        if (is_array($admin) && (int) ($admin['id'] ?? 0) > 0) {
+            return 'admin:' . (int) $admin['id'];
+        }
+
+        $front = $_SESSION['em_front_user'] ?? null;
+        if (is_array($front) && (int) ($front['id'] ?? 0) > 0) {
+            return 'user:' . (int) $front['id'];
+        }
+
+        return 'guest';
+    }
+
     /**
      * 今天的日志文件绝对路径（后台查看日志、测试用）。
      */
