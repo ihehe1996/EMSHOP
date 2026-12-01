@@ -131,11 +131,12 @@ $csrfToken = Csrf::token();
     {{# } }}
 </script>
 
-<!-- 商品来源模板：对接类插件通过 goods_list_sources 返回 name / title / color -->
+<!-- 商品来源模板：对接类插件通过 goods_list_sources 返回 name / label / tip / meta / color / icon -->
 <script type="text/html" id="goodsSourceTpl">
-    {{# if (d.source && d.source.name) { }}
-    <span class="em-tag em-tag--{{ d.source.color || 'blue' }} goods-source-tag" title="{{ d.source.title || d.source.name }}">
-        <i class="fa {{ d.source.icon || 'fa-link' }}"></i><span class="goods-source-tag__name">{{ d.source.name }}</span>
+    {{# if (d.source && (d.source.label || d.source.name)) { }}
+    <span class="em-tag em-tag--{{ d.source.color || 'blue' }} goods-source-tag"
+          data-tip="{{ d.source.tip }}" data-meta="{{ d.source.meta }}">
+        <i class="fa {{ d.source.icon || 'fa-link' }}"></i><span class="goods-source-tag__name">{{ d.source.label || d.source.name }}</span>
     </span>
     {{# } }}
 </script>
@@ -189,6 +190,31 @@ $csrfToken = Csrf::token();
     white-space: nowrap;
 }
 
+/* 来源悬停提示（layer.tips 自定义外观：白底 + 细边 + 柔和投影） */
+.layui-layer.em-source-tip-layer {
+    border-radius: 10px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, .14);
+}
+.layui-layer.em-source-tip-layer .layui-layer-content {
+    padding: 10px 12px;
+    max-width: 320px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #334155;
+    border: 1px solid #e5e9f0;
+    border-radius: 9px;
+}
+.layui-layer.em-source-tip-layer .em-source-tip__t {
+    font-weight: 600;
+    color: #0f172a;
+}
+.layui-layer.em-source-tip-layer .em-source-tip__m {
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: #64748b;
+    word-break: break-all;
+}
+
 /* em-filter / em-quick-search 样式已提到 content/static/admin/css/style.css 公共组件里 */
 </style>
 
@@ -206,7 +232,7 @@ $csrfToken = Csrf::token();
 <!-- 发货类型模板（delivery_type 由服务端按商品实际配置计算） -->
 <script type="text/html" id="goodsDeliveryTypeTpl">
     {{# if(d.delivery_type === 'auto'){ }}
-        <span class="em-tag em-tag--blue"><i class="fa fa-bolt" style="margin-right:3px;"></i>自动</span>
+        <span class="em-tag em-tag--on"><i class="fa fa-bolt" style="margin-right:3px;"></i>自动</span>
     {{# } else { }}
         <span class="em-tag em-tag--amber"><i class="fa fa-user" style="margin-right:3px;"></i>人工</span>
     {{# } }}
@@ -303,8 +329,8 @@ $(function(){
                 {field: 'category_name', title: '商品分类', width: 110},
                 {field: 'cover_images', title: '封面图', width: 80, templet: '#goodsCoverTpl', align: 'center'},
                 {field: 'title', title: '商品名称', minWidth: 200, templet: '#goodsTitleTpl'},
-                {field: 'source', title: '来源', width: 150, templet: '#goodsSourceTpl', align: 'center'},
-                {field: 'goods_type', title: '发货类型', width: 110, templet: '#goodsDeliveryTypeTpl', align: 'center'},
+                {field: 'source', title: '来源', width: 100, templet: '#goodsSourceTpl', align: 'center'},
+                {field: 'goods_type', title: '发货', width: 100, templet: '#goodsDeliveryTypeTpl', align: 'center'},
                 {field: 'total_stock', title: '库存', width: 80, align: 'center', templet: '#goodsStockTpl'},
                 {field: 'total_sales', title: '销量', width: 80, align: 'center'},
                 {field: 'views_count', title: '浏览量', width: 80, align: 'center'},
@@ -316,6 +342,7 @@ $(function(){
                 if (res.csrf_token) {
                     csrfToken = res.csrf_token;
                 }
+                closeSourceTip();
                 // table reload 会重建工具栏 DOM，需重新绑定下拉菜单
                 initToolbarDropdowns();
                 // 初始化行内"更多"下拉菜单
@@ -323,6 +350,59 @@ $(function(){
                 $('#goodsQuickSearch').val($('#goodsSearchKeyword').val() || '');
             }
         });
+
+        // ============================================================
+        // 来源胶囊悬停提示：layer.tips 显示站点 / 地址 / 上游 Ref
+        // ============================================================
+        var sourceTipIdx = null;
+        var sourceTipEl = null;
+        var sourceTipTimer = null;
+
+        function escTipHtml(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+            });
+        }
+
+        function closeSourceTip() {
+            if (sourceTipTimer) { clearTimeout(sourceTipTimer); sourceTipTimer = null; }
+            if (sourceTipIdx) { layer.close(sourceTipIdx); sourceTipIdx = null; }
+            sourceTipEl = null;
+        }
+
+        // 鼠标离开胶囊时不立刻关，留时间移进提示气泡里（可以选中 / 复制里面的内容）
+        function scheduleCloseSourceTip() {
+            if (sourceTipTimer) { clearTimeout(sourceTipTimer); }
+            sourceTipTimer = setTimeout(closeSourceTip, 180);
+        }
+
+        function cancelCloseSourceTip() {
+            if (sourceTipTimer) { clearTimeout(sourceTipTimer); sourceTipTimer = null; }
+        }
+
+        $(document)
+            .on('mouseenter.admGoods', '.goods-source-tag[data-tip]', function () {
+                cancelCloseSourceTip();
+                if (sourceTipIdx && sourceTipEl === this) { return; }
+                var tip = String($(this).attr('data-tip') || '').trim();
+                if (!tip) { return; }
+                var meta = String($(this).attr('data-meta') || '').trim();
+                var html = '<div class="em-source-tip">' +
+                    '<div class="em-source-tip__t">' + escTipHtml(tip) + '</div>' +
+                    (meta ? '<div class="em-source-tip__m">' + escTipHtml(meta) + '</div>' : '') +
+                    '</div>';
+                if (sourceTipIdx) { layer.close(sourceTipIdx); }
+                sourceTipIdx = layer.tips(html, this, {
+                    tips: [1, '#fff'],
+                    time: 0,
+                    skin: 'em-source-tip-layer',
+                    maxWidth: 320
+                });
+                sourceTipEl = this;
+            })
+            .on('mouseleave.admGoods', '.goods-source-tag[data-tip]', scheduleCloseSourceTip)
+            .on('mouseenter.admGoods', '.layui-layer.em-source-tip-layer', cancelCloseSourceTip)
+            .on('mouseleave.admGoods', '.layui-layer.em-source-tip-layer', scheduleCloseSourceTip);
 
         // ============================================================
         // 工具栏下拉菜单初始化（抽为函数，table reload 后重新绑定）

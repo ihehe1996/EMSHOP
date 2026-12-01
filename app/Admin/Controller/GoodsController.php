@@ -98,7 +98,7 @@ final class GoodsController extends BaseAdminController
             foreach ($result['list'] as &$row) {
                 $src = $sources[(int) ($row['id'] ?? 0)] ?? null;
                 if ($src === null) {
-                    $src = ['name' => '自营', 'title' => '', 'color' => 'on', 'icon' => 'fa-home'];
+                    $src = ['name' => '自营', 'color' => 'blue', 'icon' => 'fa-home'];
                 }
                 $row['source'] = $src;
             }
