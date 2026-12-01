@@ -14,10 +14,12 @@ if (!defined('EM_ROOT')) {
     <link rel="stylesheet" href="/content/static/admin/css/popup.css?v=<?= EM_VERSION ?>">
     <link rel="stylesheet" href="/content/static/admin/css/reset-layui.css?v=<?= EM_VERSION ?>">
     <link rel="stylesheet" href="/content/static/admin/css/style.css?v=<?= EM_VERSION ?>">
+    <link rel="stylesheet" href="/content/static/css/em-toast.css?v=<?= EM_VERSION ?>">
     <script>window.EM_ADMIN_PATH = <?php echo json_encode(EM_ADMIN_PATH, JSON_UNESCAPED_SLASHES); ?>; window.EM_VERSION = <?php echo json_encode(EM_VERSION); ?>;</script>
     <script src="/content/static/lib/jquery.min.3.5.1.js"></script>
     <script src="/content/static/admin/js/em-editor-upload.js?v=<?= EM_VERSION ?>"></script>
     <script src="/content/static/lib/layui-v2.13.5/layui/layui.js"></script>
+    <script src="/content/static/js/em-toast.js?v=<?= EM_VERSION ?>"></script>
     <script src="/content/static/lib/cropper.min.js"></script>
     <script src="/content/static/lib/sortable.min.js"></script>
     <script src="/content/static/admin/js/admin.js?v=<?= EM_VERSION; ?>"></script>
