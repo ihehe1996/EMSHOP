@@ -18,7 +18,6 @@ namespace App\Support;
  *
  * 插件日志：统一写在 <日志根目录>/plugins/<插件名>/YYYY-MM/YYYY-MM-DD.log，
  * 由 Logger::pluginLog() 落盘，插件自己不要再往 content/server 等位置写日志文件。
- * 开关是独立的 EM_LOG_PLUGIN_ENABLED，与系统日志互不影响。
  *
  * 与 em_system_log 的分工：
  *   - 这张表记**业务审计**（谁在后台做了什么），要检索、要挂后台 UI；
@@ -107,11 +106,6 @@ final class Logger
      */
     public static function log(string $level, string $message, array $context = []): void
     {
-        // 系统日志开关：init.php 的 EM_LOG_ENABLED（插件日志用独立开关）
-        if (!self::enabled()) {
-            return;
-        }
-
         $level = strtolower($level);
         if (!isset(self::LEVELS[$level])) {
             $level = 'info';
@@ -262,8 +256,7 @@ final class Logger
      * 请求头与参数都原样记录（不做字段打码）：单值截断、总量封顶，保证单行不被撑爆；
      * 上传文件只记字段名、文件名、大小、MIME，不记内容。
      *
-     * 访问日志及其参数/请求头由 init.php 的 EM_LOG_ENABLED 控制；
-     * 插件日志用独立开关 EM_LOG_PLUGIN_ENABLED（见 pluginLog）。
+     * 访问日志及其参数/请求头始终记录，没有开关。
      */
     public static function registerRequestLogging(): void
     {
@@ -274,10 +267,6 @@ final class Logger
 
         // CLI / Swoole 等常驻进程不是 HTTP 请求，不记
         if (PHP_SAPI === 'cli') {
-            return;
-        }
-
-        if (!self::enabled()) {
             return;
         }
 
@@ -344,16 +333,12 @@ final class Logger
      * 收集本次请求的请求头，原样记录（含 Cookie / Authorization 等）。
      *
      * 从 $_SERVER 还原：HTTP_* 转回原始头名，另补 Content-Type / Content-Length。
-     * 受系统日志开关 EM_LOG_ENABLED 控制。
+     * 始终记录。
      *
      * @return array<string, string>
      */
     private static function requestHeaders(): array
     {
-        if (!self::enabled()) {
-            return [];
-        }
-
         $headers = [];
         foreach ($_SERVER as $key => $value) {
             if (!is_string($key) || !is_string($value)) {
@@ -390,10 +375,6 @@ final class Logger
      */
     private static function requestParams(): array
     {
-        if (!self::enabled()) {
-            return [];
-        }
-
         $params = [];
 
         $get = self::normalizeParams($_GET);
@@ -579,45 +560,6 @@ final class Logger
     }
 
     /**
-     * 系统日志开关：init.php 里的 EM_LOG_ENABLED 常量。
-     *
-     * 管程序日志（错误 / 异常 / 致命错误）、访问日志、请求参数、请求头。
-     */
-    private static function enabled(): bool
-    {
-        return self::constantEnabled('EM_LOG_ENABLED');
-    }
-
-    /**
-     * 插件日志开关：init.php 里的 EM_LOG_PLUGIN_ENABLED 常量。
-     *
-     * 与系统日志独立：系统日志关了，插件日志仍可继续写，反之亦然。
-     */
-    public static function pluginEnabled(): bool
-    {
-        return self::constantEnabled('EM_LOG_PLUGIN_ENABLED');
-    }
-
-    /**
-     * 读布尔型常量开关；未定义时默认开启。
-     * 布尔 false 或字符串 '0'/'false'/'off'/'no' 视为关闭。
-     */
-    private static function constantEnabled(string $key): bool
-    {
-        if (!defined($key)) {
-            return true;
-        }
-
-        $raw = constant($key);
-        // 布尔常量直接返回，不能用字符串判断 —— (string) false === ''
-        if (is_bool($raw)) {
-            return $raw;
-        }
-
-        return !in_array(strtolower(trim((string) $raw)), ['0', 'false', 'off', 'no'], true);
-    }
-
-    /**
      * 今天的日志文件绝对路径（后台查看日志、测试用）。
      */
     public static function currentFile(): string
@@ -645,11 +587,6 @@ final class Logger
      */
     public static function pluginLog(string $plugin, string $message, string $level = 'info', array $context = []): void
     {
-        // 插件日志开关：init.php 的 EM_LOG_PLUGIN_ENABLED，与系统日志独立
-        if (!self::pluginEnabled()) {
-            return;
-        }
-
         $plugin = (string) preg_replace('/[^A-Za-z0-9_\-]/', '', $plugin);
         if ($plugin === '') {
             return;

@@ -26,6 +26,7 @@ AGENTS.md
 # 程序日志（按天切文件、按月建目录），不提交
 /content/logs/*
 !/content/logs/.gitkeep
+!/content/logs/em-probe.txt
 /content/server/*.pid
 /content/server/*.log
 /content/server/*.heartbeat

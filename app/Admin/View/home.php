@@ -975,6 +975,98 @@ $(function () {
     }
     loadDashIndex();
 
+    // ------------------------------------------------------------------
+    // 日志目录可直连自检
+    // .htaccess / web.config 只有 Apache、IIS 读；Nginx 站读不到这两份文件，升级也
+    // 补不上拦截规则，只能在这里探一次：探针文件能被公开下载就提示去面板改伪静态。
+    // 探针是随包发布的静态文件 content/logs/em-probe.txt，只认里面那行标记。
+    // ------------------------------------------------------------------
+    var LOG_PROBE = <?= json_encode($logProbe ?? [], JSON_UNESCAPED_UNICODE) ?>;
+    var __logProbeRunning = false;
+
+    function openRewritePopup(title) {
+        layui.layer.open({
+            type: 2,
+            title: title,
+            skin: 'admin-modal',
+            maxmin: false,
+            area: [window.innerWidth >= 640 ? '660px' : '94%', window.innerHeight >= 640 ? '620px' : '86%'],
+            shadeClose: true,
+            content: '<?= EM_ADMIN_PATH ?>/home?popup=rewrite'
+        });
+    }
+
+    function showLogExposedTip() {
+        layui.layer.confirm(
+            '<div style="line-height:1.9;font-size:13px;color:#4b5563;padding:2px 2px 0;">' +
+                '检测到 <code>content/logs/</code> 下的文件可以被直接下载，日志里含报错堆栈、请求参数等信息。<br>' +
+                'Apache / IIS：检查根目录的 <code>.htaccess</code> / <code>web.config</code> 是否被改过或删除；<br>' +
+                'Nginx：需要在面板伪静态里加一条 <code>location ^~ /content/logs/ { deny all; }</code>。' +
+            '</div>',
+            {
+                title: '日志目录可被公开访问',
+                btn: ['查看配置说明', '稍后处理'],
+                skin: 'admin-modal',
+                area: [window.innerWidth >= 640 ? '540px' : '92%', 'auto']
+            },
+            function (idx) {
+                layui.layer.close(idx);
+                openRewritePopup('伪静态配置说明');
+            }
+        );
+    }
+
+    function probeLogExposure() {
+        if (__logProbeRunning) return;
+        __logProbeRunning = true;
+
+        $.ajax({
+            url: '<?= EM_ADMIN_PATH ?>/home',
+            method: 'GET',
+            data: { _action: 'log_probe', _t: Date.now() },
+            dataType: 'json',
+            timeout: 15000
+        }).done(function (resp) {
+            var d = resp && resp.data;
+            if (!resp || resp.code !== 200 || !d || !d.url || !d.marker) {
+                __logProbeRunning = false;
+                return;
+            }
+            // 用 fetch 直接读静态文件：带 no-store 防缓存，避免上次的 404/200 被复用。
+            // 只有 200 且响应体里出现探针标记才算「能直连」—— 文件被删掉时，Nginx
+            // 的 try_files 会回落到 index.php 并回 200，光看状态码会误报。
+            fetch(d.url + '?_=' + Date.now(), { cache: 'no-store' })
+                .then(function (r) {
+                    return r.text().then(function (text) {
+                        return r.status === 200 && text.indexOf(d.marker) !== -1;
+                    });
+                })
+                .catch(function () { return false; })
+                .then(function (exposed) {
+                    __logProbeRunning = false;
+                    reportLogProbe(exposed);
+                    if (exposed) showLogExposedTip();
+                });
+        }).fail(function () {
+            __logProbeRunning = false;
+        });
+    }
+
+    function reportLogProbe(exposed) {
+        $.ajax({
+            url: '<?= EM_ADMIN_PATH ?>/home',
+            method: 'GET',
+            data: { _action: 'log_probe_result', exposed: exposed ? 1 : 0, _t: Date.now() },
+            dataType: 'json',
+            timeout: 15000
+        });
+    }
+
+    // 排在首页数据请求之后，别和首屏抢带宽；6 小时内探过的直接跳过
+    if (LOG_PROBE && LOG_PROBE.need_probe) {
+        setTimeout(probeLogExposure, 1500);
+    }
+
     // 公告 / 推广的"加载失败，点击重试"：整体重拉一次
     $(document).on('click.dashHome', '.dash-announce__empty--retry', function () {
         $('#dashNoticeList, #dashAdList').html(DASH_SKELETON);

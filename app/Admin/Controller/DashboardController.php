@@ -21,6 +21,16 @@ final class DashboardController extends BaseAdminController
     /** 首页路由 */
     private const HOME_PATH = EM_ADMIN_PATH . '/home';
 
+    /** 日志目录可直连自检：随包发布的静态探针文件与它唯一的标记行 */
+    private const LOG_PROBE_FILE = '/content/logs/em-probe.txt';
+    private const LOG_PROBE_MARKER = 'EMSHOP-LOG-PROBE';
+
+    /** 自检结果缓存（只落文件，不碰数据库） */
+    private const LOG_PROBE_CACHE = '/content/cache/log_probe.json';
+
+    /** 距上次自检超过这么久才再探一次（秒）；期间读缓存，避免每次进首页都写探针文件 */
+    private const LOG_PROBE_TTL = 21600;
+
     public function index(): void
     {
         $siteUrl = trim((string) ($this->config->get('site_url') ?? ''));
@@ -39,6 +49,14 @@ final class DashboardController extends BaseAdminController
         }
         if ($action === 'trend') {
             $this->outputTrend();
+            return;
+        }
+        if ($action === 'log_probe') {
+            $this->outputLogProbe();
+            return;
+        }
+        if ($action === 'log_probe_result') {
+            $this->recordLogProbeResult();
             return;
         }
 
@@ -500,18 +518,101 @@ final class DashboardController extends BaseAdminController
         ]);
     }
 
+    // ================================================================
+    // 日志目录可直连自检
+    //
+    // .htaccess / web.config 只有 Apache、IIS 读；Nginx 站既读不到这两份文件，
+    // 升级也补不上拦截规则，只能在这里探一次：探针文件能被公开下载就提示站长
+    // 去面板改伪静态。IIS / Apache 站同样会跑这一遍 —— 配置被改坏时也能发现。
+    // ================================================================
+
+    /**
+     * 首页渲染时读一次自检缓存，决定这次进首页要不要探测。
+     *
+     * @return array{need_probe: bool, exposed: bool}
+     */
+    private function logProbeState(): array
+    {
+        $state = [];
+        $path = EM_ROOT . self::LOG_PROBE_CACHE;
+        if (is_file($path)) {
+            $decoded = json_decode((string) @file_get_contents($path), true);
+            if (is_array($decoded)) {
+                $state = $decoded;
+            }
+        }
+
+        $checkedAt = (int) ($state['checked_at'] ?? 0);
+
+        return [
+            'need_probe' => $checkedAt <= 0 || time() - $checkedAt > self::LOG_PROBE_TTL,
+            'exposed'    => (bool) ($state['exposed'] ?? false),
+        ];
+    }
+
+    /**
+     * AJAX：把探针文件的地址交给前端去请求。
+     *
+     * 探针是随包发布的静态文件 content/logs/em-probe.txt，内容只有一行标记：
+     * 伪静态配好了它被挡住（404 / 403），没配好就能直接下载。
+     *
+     * 为什么不直接请求当天的 .log：
+     *   - EM_LOG_DIR 指到站点外、或当天还没写日志时，.log 根本不存在，
+     *     拿到的 404 和「被伪静态拦住」长得一模一样，会误判成已屏蔽；
+     *   - IIS 没注册 .log MIME 时返回 404.3，同样是假安全 —— 补上 MIME 就变可下载。
+     * 探针固定用 .txt，只回答「这个目录能不能被直接读」。
+     */
+    private function outputLogProbe(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        // 只回路径不回完整 URL：前端 fetch 走同源，后台是 https 而站点地址填了
+        // http 时也不会被浏览器按混合内容拦掉（那样会漏报）。
+        $basePath = (string) parse_url($this->request->baseUrl(), PHP_URL_PATH);
+
+        $this->response->success('', [
+            'url'    => rtrim($basePath, '/') . self::LOG_PROBE_FILE,
+            'marker' => self::LOG_PROBE_MARKER,
+        ]);
+    }
+
+    /**
+     * AJAX：把自检结果写进缓存，6 小时内不再重复探测。
+     *
+     * 判定口径由前端给出：状态码 200 且响应体里有探针标记才算「能直连」。
+     * 只看状态码不够 —— Nginx 的 try_files 回落到 index.php 时也可能回 200。
+     */
+    private function recordLogProbeResult(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        $state = [
+            'exposed'    => (string) $this->input->get('exposed', '0') === '1',
+            'checked_at' => time(),
+        ];
+        @file_put_contents(EM_ROOT . self::LOG_PROBE_CACHE, json_encode($state));
+
+        $this->response->success('', $state);
+    }
+
     /**
      * 列表页：Pjax 输出片段，直接访问套后台框架壳。
      */
     private function renderHome(): void
     {
+        $vars = ['logProbe' => $this->logProbeState()];
+
         if ($this->request->isPjax()) {
             echo '<div id="adminContent" class="admin-content">';
-            $this->render('home');
+            $this->render('home', $vars);
             echo '</div>';
             return;
         }
 
-        \App\Admin\AdminShell::render(dirname(__DIR__) . '/View/home.php', $this->user(), get_defined_vars());
+        \App\Admin\AdminShell::render(dirname(__DIR__) . '/View/home.php', $this->user(), $vars);
     }
 }
