@@ -25,12 +25,6 @@ final class DashboardController extends BaseAdminController
     private const LOG_PROBE_FILE = '/content/logs/em-probe.txt';
     private const LOG_PROBE_MARKER = 'EMSHOP-LOG-PROBE';
 
-    /** 自检结果缓存（只落文件，不碰数据库） */
-    private const LOG_PROBE_CACHE = '/content/cache/log_probe.json';
-
-    /** 距上次自检超过这么久才再探一次（秒）；期间读缓存，避免每次进首页都写探针文件 */
-    private const LOG_PROBE_TTL = 21600;
-
     public function index(): void
     {
         $siteUrl = trim((string) ($this->config->get('site_url') ?? ''));
@@ -55,10 +49,6 @@ final class DashboardController extends BaseAdminController
             $this->outputLogProbe();
             return;
         }
-        if ($action === 'log_probe_result') {
-            $this->recordLogProbeResult();
-            return;
-        }
 
         if ((string) $this->input->get('popup', '') === 'rewrite') {
             $this->render('popup/rewrite');
@@ -66,6 +56,10 @@ final class DashboardController extends BaseAdminController
         }
         if ((string) $this->input->get('popup', '') === 'server_guide') {
             $this->render('popup/server_guide');
+            return;
+        }
+        if ((string) $this->input->get('popup', '') === 'log_exposed') {
+            $this->render('popup/log_exposed');
             return;
         }
         if ((string) $this->input->get('_popup', '') === 'server_restart') {
@@ -527,30 +521,6 @@ final class DashboardController extends BaseAdminController
     // ================================================================
 
     /**
-     * 首页渲染时读一次自检缓存，决定这次进首页要不要探测。
-     *
-     * @return array{need_probe: bool, exposed: bool}
-     */
-    private function logProbeState(): array
-    {
-        $state = [];
-        $path = EM_ROOT . self::LOG_PROBE_CACHE;
-        if (is_file($path)) {
-            $decoded = json_decode((string) @file_get_contents($path), true);
-            if (is_array($decoded)) {
-                $state = $decoded;
-            }
-        }
-
-        $checkedAt = (int) ($state['checked_at'] ?? 0);
-
-        return [
-            'need_probe' => $checkedAt <= 0 || time() - $checkedAt > self::LOG_PROBE_TTL,
-            'exposed'    => (bool) ($state['exposed'] ?? false),
-        ];
-    }
-
-    /**
      * AJAX：把探针文件的地址交给前端去请求。
      *
      * 探针是随包发布的静态文件 content/logs/em-probe.txt，内容只有一行标记：
@@ -579,40 +549,17 @@ final class DashboardController extends BaseAdminController
     }
 
     /**
-     * AJAX：把自检结果写进缓存，6 小时内不再重复探测。
-     *
-     * 判定口径由前端给出：状态码 200 且响应体里有探针标记才算「能直连」。
-     * 只看状态码不够 —— Nginx 的 try_files 回落到 index.php 时也可能回 200。
-     */
-    private function recordLogProbeResult(): void
-    {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-
-        $state = [
-            'exposed'    => (string) $this->input->get('exposed', '0') === '1',
-            'checked_at' => time(),
-        ];
-        @file_put_contents(EM_ROOT . self::LOG_PROBE_CACHE, json_encode($state));
-
-        $this->response->success('', $state);
-    }
-
-    /**
      * 列表页：Pjax 输出片段，直接访问套后台框架壳。
      */
     private function renderHome(): void
     {
-        $vars = ['logProbe' => $this->logProbeState()];
-
         if ($this->request->isPjax()) {
             echo '<div id="adminContent" class="admin-content">';
-            $this->render('home', $vars);
+            $this->render('home');
             echo '</div>';
             return;
         }
 
-        \App\Admin\AdminShell::render(dirname(__DIR__) . '/View/home.php', $this->user(), $vars);
+        \App\Admin\AdminShell::render(dirname(__DIR__) . '/View/home.php', $this->user(), get_defined_vars());
     }
 }
