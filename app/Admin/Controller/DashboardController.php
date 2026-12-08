@@ -525,6 +525,7 @@ final class DashboardController extends BaseAdminController
      *
      * 探针是随包发布的静态文件 content/logs/em-probe.txt，内容只有一行标记：
      * 伪静态配好了它被挡住（404 / 403），没配好就能直接下载。
+     * 文件不存在时（升级包没带上、站长清过目录）这里补一份，再交给前端去请求。
      *
      * 为什么不直接请求当天的 .log：
      *   - EM_LOG_DIR 指到站点外、或当天还没写日志时，.log 根本不存在，
@@ -536,6 +537,20 @@ final class DashboardController extends BaseAdminController
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
+        }
+
+        // 先确保探针在位：文件不在的话请求必然 404，会被当成「已屏蔽」，
+        // 自检就永远是绿的 —— 所以缺了就按包里的内容补一份。
+        $probePath = EM_ROOT . self::LOG_PROBE_FILE;
+        $probeHead = is_file($probePath)
+            ? (string) @file_get_contents($probePath, false, null, 0, 128)
+            : '';
+        if (strpos($probeHead, self::LOG_PROBE_MARKER) === false) {
+            $probeDir = dirname($probePath);
+            if (!is_dir($probeDir)) {
+                @mkdir($probeDir, 0755, true);
+            }
+            @file_put_contents($probePath, self::LOG_PROBE_MARKER . "\n");
         }
 
         // 只回路径不回完整 URL：前端 fetch 走同源，后台是 https 而站点地址填了
