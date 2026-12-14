@@ -10,10 +10,38 @@ $csrfToken = $csrfToken ?? \Csrf::token();
 /* 和控制台 / 模板管理一致：去掉 .admin-page 默认白底，卡片浮在灰底画布上 */
 .admin-page-plugin { padding: 8px 4px 40px; background: unset; }
 
-/* 顶部工具条：刷新 + 应用商店（参考模板管理）；不再有搜索 */
+/* 顶部工具条：刷新 + 应用商店（左），快捷搜索（右） */
 .plugin-filter-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
 .plugin-appstore-btn { height:32px; padding:0 14px; border:1px solid rgba(99,102,241,.3); border-radius:8px; background:rgba(99,102,241,.06); font-size:13px; font-weight:500; color:#6366f1; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all .15s; }
 .plugin-appstore-btn:hover { background:rgba(99,102,241,.12); border-color:rgba(99,102,241,.5); }
+
+/* 快捷搜索：输入即过滤当前 Tab 的插件卡片 */
+.plugin-search {
+    display:flex; align-items:center;
+    width:280px; height:34px; margin-left:auto;
+    background:#fff; border:1px solid #e5e7eb; border-radius:8px;
+    transition:border-color .15s ease, box-shadow .15s ease;
+}
+.plugin-search:focus-within { border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.1); }
+.plugin-search > .fa-search { margin-left:12px; color:#9ca3af; font-size:12px; flex-shrink:0; }
+.plugin-search input {
+    flex:1; min-width:0; height:100%; padding:0 8px;
+    font-family:inherit; font-size:13px; color:#1f2937;
+    background:transparent; border:0; outline:none;
+}
+.plugin-search input::placeholder { color:#9ca3af; }
+.plugin-search input::-webkit-search-cancel-button { display:none; }
+.plugin-search__clear {
+    flex-shrink:0; display:none; align-items:center; justify-content:center;
+    width:20px; height:20px; padding:0; margin-right:6px;
+    border:none; border-radius:50%; background:#e5e7eb; color:#6b7280;
+    font-size:10px; cursor:pointer; transition:background .15s;
+}
+.plugin-search__clear:hover { background:#ef4444; color:#fff; }
+.plugin-search input:not(:placeholder-shown) ~ .plugin-search__clear { display:inline-flex; }
+@media (max-width: 640px) {
+    .plugin-search { width:100%; margin-left:0; }
+}
 
 /* 选项卡行：em-tabs 本身已有边框圆角，margin-bottom 已经在公共样式里 */
 
@@ -337,6 +365,11 @@ $csrfToken = $csrfToken ?? \Csrf::token();
     <div class="plugin-filter-bar">
         <a class="em-btn em-reset-btn" id="pluginRefreshBtn"><i class="fa fa-refresh"></i>刷新</a>
         <button class="plugin-appstore-btn" id="pluginAppstoreBtn" type="button"><i class="fa fa-shopping-basket"></i> 去逛逛应用商店</button>
+        <div class="plugin-search">
+            <i class="fa fa-search"></i>
+            <input type="search" id="pluginSearch" placeholder="搜索插件名称 / 分类 / 作者" autocomplete="off" enterkeyhint="search">
+            <button type="button" class="plugin-search__clear" id="pluginSearchClear" title="清空"><i class="fa fa-times"></i></button>
+        </div>
     </div>
 
     <!-- 分类筛选（em-tabs + em-tabs__count，动态填数字） -->
@@ -380,6 +413,7 @@ $csrfToken = $csrfToken ?? \Csrf::token();
             <div class="plugin-empty__text">暂未安装任何插件</div>
             <div class="plugin-empty__sub">请将插件包解压后放入 <code>content/plugin/</code> 目录</div>
             <div class="plugin-empty__actions">
+                <button type="button" class="plugin-empty__btn plugin-empty__btn--primary" id="pluginEmptyClearSearchBtn" style="display:none;"><i class="fa fa-times"></i> 清空搜索</button>
                 <button type="button" class="plugin-empty__btn plugin-empty__btn--primary" id="pluginEmptyAppstoreBtn"><i class="fa fa-shopping-basket"></i> 去应用商店安装</button>
                 <button type="button" class="plugin-empty__btn plugin-empty__btn--ghost" id="pluginEmptyRefreshBtn"><i class="fa fa-refresh"></i> 刷新页面</button>
             </div>
@@ -408,6 +442,7 @@ layui.use(function(){
     var merchantCount = 0;
     var merchantLoaded = false;
     var currentFilter = 'all';
+    var searchKeyword = '';
     var loading = false;
     var updateChecking = false;
     var updateChecked = false;               // 本轮页面是否已检查过（切 tab 回来不重复请求）
@@ -461,14 +496,23 @@ layui.use(function(){
     function setEmptyState(variant) {
         var $empty = $('#pluginEmpty');
         var isMerchant = variant === 'merchant';
-        $empty.find('.plugin-empty__art-core i').attr('class', isMerchant ? 'fa fa-cubes' : 'fa fa-puzzle-piece');
-        $empty.find('.plugin-empty__text').text(isMerchant ? '暂未上架分站插件' : '暂未安装任何插件');
-        $empty.find('.plugin-empty__sub').html(isMerchant
-            ? '请先前往 <code>应用商店 · 分站货架</code> 采购并上架插件'
-            : '请前往 <code>应用商店</code> 安装插件');
+        var isSearch = variant === 'search';
+        $empty.find('.plugin-empty__art-core i').attr('class',
+            isSearch ? 'fa fa-search' : (isMerchant ? 'fa fa-cubes' : 'fa fa-puzzle-piece'));
+        $empty.find('.plugin-empty__text').text(isSearch
+            ? '没有找到匹配的插件'
+            : (isMerchant ? '暂未上架分站插件' : '暂未安装任何插件'));
+        $empty.find('.plugin-empty__sub').html(isSearch
+            ? '换个关键词试试，或清空搜索查看当前分类下的全部插件'
+            : (isMerchant
+                ? '请先前往 <code>应用商店 · 分站货架</code> 采购并上架插件'
+                : '请前往 <code>应用商店</code> 安装插件'));
         $empty.find('#pluginEmptyAppstoreBtn').html(isMerchant
             ? '<i class="fa fa-shopping-basket"></i> 前往分站货架采购'
             : '<i class="fa fa-shopping-basket"></i> 去应用商店安装');
+        // 搜不到结果时只留「清空搜索」：去应用商店不是这次搜索的出口
+        $empty.find('#pluginEmptyAppstoreBtn, #pluginEmptyRefreshBtn').toggle(!isSearch);
+        $empty.find('#pluginEmptyClearSearchBtn').toggle(isSearch);
     }
 
     // ===== 渲染插件卡片 =====
@@ -483,7 +527,11 @@ layui.use(function(){
         var filtered = filterPlugins(plugins);
         if (filtered.length === 0) {
             $grid.hide();
-            setEmptyState(currentFilter === 'merchant' ? 'merchant' : 'main');
+            // 有插件但被关键词过滤光了才提示「没有匹配」；列表本身为空时仍显示安装引导
+            var variant = (searchKeyword && plugins.length > 0)
+                ? 'search'
+                : (currentFilter === 'merchant' ? 'merchant' : 'main');
+            setEmptyState(variant);
             $empty.show();
             return;
         }
@@ -496,11 +544,20 @@ layui.use(function(){
     }
 
     function filterPlugins(plugins) {
-        if (currentFilter === 'merchant') return plugins;
-        return plugins.filter(function(p) {
-            return (currentFilter === 'all') ||
-                (currentFilter === 'enabled' && p.is_enabled) ||
-                (currentFilter === 'disabled' && !p.is_enabled);
+        var list = plugins;
+        if (currentFilter !== 'merchant') {
+            list = plugins.filter(function(p) {
+                return (currentFilter === 'all') ||
+                    (currentFilter === 'enabled' && p.is_enabled) ||
+                    (currentFilter === 'disabled' && !p.is_enabled);
+            });
+        }
+        if (!searchKeyword) { return list; }
+        // 空格分词，多个词要求同时命中；名称 / 分类 / 作者 / 描述任意一处包含即可
+        var tokens = searchKeyword.split(/\s+/);
+        return list.filter(function(p) {
+            var hay = [p.title, p.name, p.category, p.author, p.description].join(' ').toLowerCase();
+            return tokens.every(function(t) { return hay.indexOf(t) >= 0; });
         });
     }
 
@@ -1077,6 +1134,28 @@ layui.use(function(){
 
     // 刷新
     $('#pluginRefreshBtn').on('click', function(){ loadPlugins(); });
+
+    // ===== 快捷搜索：输入即过滤当前 Tab（防抖 150ms，Enter 立即生效）=====
+    var searchTimer = null;
+    function applySearchNow() {
+        searchKeyword = String($('#pluginSearch').val() || '').trim().toLowerCase();
+        // 列表还在加载时先不动画面，等 loadPlugins 返回后按关键词统一渲染
+        if (loading) { return; }
+        renderPlugins(currentFilter === 'merchant' ? merchantPlugins : allPlugins);
+    }
+    $('#pluginSearch').on('input', function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(applySearchNow, 150);
+    }).on('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            clearTimeout(searchTimer);
+            applySearchNow();
+        }
+    });
+    $('#pluginSearchClear, #pluginEmptyClearSearchBtn').on('click', function () {
+        $('#pluginSearch').val('').trigger('input');
+    });
 
     // 应用商店（工具条按钮 + 空状态主按钮走同一入口）
     function goAppstore(){
