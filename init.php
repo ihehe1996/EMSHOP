@@ -143,7 +143,7 @@ em_register_facade_aliases();
 
 
 // 程序日志：PHP 错误 / 未捕获异常 / 致命错误统一落文件
-//   content/logs/YYYY-MM/YYYY-MM-DD.log（路径可用 EM_LOG_DIR 覆盖）
+//   logs/YYYY-MM/YYYY-MM-DD.log（路径可用 EM_LOG_DIR 覆盖）
 // 必须在其它启动逻辑之前注册，才能兜住启动阶段的错误；写入不依赖数据库。
 \App\Support\Logger::registerErrorHandlers();
 

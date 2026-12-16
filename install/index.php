@@ -587,8 +587,8 @@ location = /.env {
     return 404;
 }
 
-# 程序日志目录禁止直接下载（content/logs/YYYY-MM/YYYY-MM-DD.log）
-location ^~ /content/logs/ {
+# 程序日志目录禁止直接下载（logs/YYYY-MM/YYYY-MM-DD.log）
+location ^~ /logs/ {
     return 404;
 }
 
@@ -610,8 +610,8 @@ CODE;
     # 禁止直接访问 .env（开发配置，含数据库密码）
     RewriteRule (^|/)\.env$ - [F,L]
 
-    # 程序日志目录禁止直接下载（content/logs/YYYY-MM/YYYY-MM-DD.log）
-    RewriteRule ^content/logs/ - [F,L]
+    # 程序日志目录禁止直接下载（logs/YYYY-MM/YYYY-MM-DD.log）
+    RewriteRule ^logs/ - [F,L]
 
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
@@ -626,7 +626,7 @@ CODE;
     <staticContent>
       <remove fileExtension=".webp" />
       <mimeMap fileExtension=".webp" mimeType="image/webp" />
-      <!-- 程序日志（content/logs/YYYY-MM/YYYY-MM-DD.log）：IIS 同样默认不认 .log，
+      <!-- 程序日志（logs/YYYY-MM/YYYY-MM-DD.log）：IIS 同样默认不认 .log，
            未注册时直连日志会返回 404.3，和 .webp 是同一个坑。 -->
       <remove fileExtension=".log" />
       <mimeMap fileExtension=".log" mimeType="text/plain; charset=utf-8" />
@@ -634,7 +634,7 @@ CODE;
     <rewrite>
       <rules>
         <rule name="EMSHOP Deny Logs" stopProcessing="true">
-          <match url="^content/logs/" />
+          <match url="^logs/" />
           <action type="CustomResponse" statusCode="404" statusReason="Not Found" statusDescription="Not Found" />
         </rule>
         <rule name="EMSHOP Rewrite" stopProcessing="true">

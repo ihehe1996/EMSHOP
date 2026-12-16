@@ -9,7 +9,7 @@ namespace App\Support;
  *
  * 落盘规则：
  *   <日志根目录>/YYYY-MM/YYYY-MM-DD.log   —— 按天切文件、按月建目录
- *   默认根目录 <项目根>/content/logs；
+ *   默认根目录 <项目根>/logs；
  *   可用环境变量 EM_LOG_DIR（.env 或系统环境变量）或同名常量覆盖，
  *   相对路径按项目根解析。
  *
@@ -33,7 +33,7 @@ namespace App\Support;
  * 设计约束：
  *   - 任何情况下都不抛异常、不影响业务主流程；
  *   - 不做字段脱敏：日志内容原样记录，访问控制由站点负责
- *     （content/logs 已配 web.config / .htaccess 拦截，直连返回 404）；
+ *     （logs 已配 web.config / .htaccess 拦截，直连返回 404）；
  *   - 只做 UTF-8 清洗与长度截断；
  *   - 方法签名对齐 PSR-3 的 debug/info/warning/error + context，
  *     将来换 Monolog 之类的实现，调用点不用改。
@@ -725,7 +725,7 @@ final class Logger
     /**
      * 日志根目录。
      *
-     * 优先级：EM_LOG_DIR 常量 → 环境变量（.env / 系统环境变量）→ <项目根>/content/logs。
+     * 优先级：EM_LOG_DIR 常量 → 环境变量（.env / 系统环境变量）→ <项目根>/logs。
      * 不依赖 config.php，避免为日志改动站点配置文件。
      */
     private static function logDir(): string
@@ -741,7 +741,7 @@ final class Logger
             return rtrim($isAbsolute ? $configured : $root . DIRECTORY_SEPARATOR . $configured, '/\\');
         }
 
-        return rtrim($root, '/\\') . DIRECTORY_SEPARATOR . 'content' . DIRECTORY_SEPARATOR . 'logs';
+        return rtrim($root, '/\\') . DIRECTORY_SEPARATOR . 'logs';
     }
 
     private static function minLevel(): string

@@ -22,7 +22,7 @@ final class DashboardController extends BaseAdminController
     private const HOME_PATH = EM_ADMIN_PATH . '/home';
 
     /** 日志目录可直连自检：随包发布的静态探针文件与它唯一的标记行 */
-    private const LOG_PROBE_FILE = '/content/logs/em-probe.txt';
+    private const LOG_PROBE_FILE = '/logs/em-probe.txt';
     private const LOG_PROBE_MARKER = 'EMSHOP-LOG-PROBE';
 
     public function index(): void
@@ -523,7 +523,7 @@ final class DashboardController extends BaseAdminController
     /**
      * AJAX：把探针文件的地址交给前端去请求。
      *
-     * 探针是随包发布的静态文件 content/logs/em-probe.txt，内容只有一行标记：
+     * 探针是随包发布的静态文件 logs/em-probe.txt，内容只有一行标记：
      * 伪静态配好了它被挡住（404 / 403），没配好就能直接下载。
      * 文件不存在时（升级包没带上、站长清过目录）这里补一份，再交给前端去请求。
      *

@@ -50,8 +50,8 @@ location = /.env {
     return 404;
 }
 
-# 程序日志目录禁止直接下载（content/logs/YYYY-MM/YYYY-MM-DD.log）
-location ^~ /content/logs/ {
+# 程序日志目录禁止直接下载（logs/YYYY-MM/YYYY-MM-DD.log）
+location ^~ /logs/ {
     return 404;
 }
 

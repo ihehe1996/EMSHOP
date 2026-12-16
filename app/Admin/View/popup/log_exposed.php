@@ -32,8 +32,8 @@ location = /.env {
     return 404;
 }
 
-# 程序日志目录禁止直接下载（content/logs/YYYY-MM/YYYY-MM-DD.log）
-location ^~ /content/logs/ {
+# 程序日志目录禁止直接下载（logs/YYYY-MM/YYYY-MM-DD.log）
+location ^~ /logs/ {
     return 404;
 }
 
@@ -60,7 +60,7 @@ CODE,
     RewriteRule (^|/)\.env$ - [F,L]
 
     # 程序日志目录禁止直接下载
-    RewriteRule ^content/logs/ - [F,L]
+    RewriteRule ^logs/ - [F,L]
 
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
@@ -85,7 +85,7 @@ CODE,
     <rewrite>
       <rules>
         <rule name="EMSHOP Deny Logs" stopProcessing="true">
-          <match url="^content/logs/" />
+          <match url="^logs/" />
           <action type="CustomResponse" statusCode="404" statusReason="Not Found" statusDescription="Not Found" />
         </rule>
         <rule name="EMSHOP Rewrite" stopProcessing="true">
