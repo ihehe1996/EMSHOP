@@ -994,7 +994,7 @@ $(function () {
             closeBtn: 0,
             shadeClose: false,
             resize: false,
-            area: [window.innerWidth >= 640 ? '680px' : '94%', window.innerHeight >= 640 ? '560px' : '86%'],
+            area: [window.innerWidth >= 720 ? '720px' : '94%', window.innerHeight >= 760 ? '700px' : '90%'],
             content: '<?= EM_ADMIN_PATH ?>/home?popup=log_exposed'
         });
     }

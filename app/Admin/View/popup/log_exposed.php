@@ -24,6 +24,7 @@ if (strpos($serverSoftware, 'iis') !== false) {
 $guides = [
     'nginx' => [
         'name'  => 'Nginx',
+        'file'  => '伪静态规则',
         'where' => '宝塔 → 网站 → 设置 → 伪静态，整段替换后保存',
         'code'  => <<<'CODE'
 # 禁止直接访问 .env（开发配置，含数据库密码）
@@ -46,6 +47,7 @@ CODE,
     ],
     'apache' => [
         'name'  => 'Apache / LiteSpeed',
+        'file'  => '.htaccess',
         'where' => '站点根目录的 .htaccess，整份替换',
         'code'  => <<<'CODE'
 <IfModule mod_rewrite.c>
@@ -68,6 +70,7 @@ CODE,
     ],
     'iis' => [
         'name'  => 'IIS',
+        'file'  => 'web.config',
         'where' => '站点根目录的 web.config，整份替换',
         'code'  => <<<'CODE'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -106,21 +109,33 @@ $guide = $guides[$server];
 include __DIR__ . '/header.php';
 ?>
 
-<div class="popup-inner">
-    <div class="form-tips form-tips--warn">
-        <strong>请立即更换伪静态配置</strong>
-        <p>日志目录可以被直接下载，里面有报错堆栈和请求参数。复制下面的内容，替换掉现在的伪静态配置。</p>
+<div class="popup-inner log-exposed">
+    <div class="log-exposed__alert">
+        <i class="fa fa-exclamation-triangle log-exposed__alert-icon"></i>
+        <div class="log-exposed__alert-body">
+            <strong>请立即更换伪静态配置</strong>
+            <p>日志目录可以被直接下载，里面有报错堆栈和请求参数。复制下面的内容，替换掉现在的伪静态配置。</p>
+        </div>
     </div>
 
     <div class="log-exposed__where">
-        <i class="fa fa-server"></i>
-        <?= htmlspecialchars($guide['name'], ENT_QUOTES, 'UTF-8') ?> —— <?= htmlspecialchars($guide['where'], ENT_QUOTES, 'UTF-8') ?>
+        <span class="log-exposed__server">
+            <i class="fa fa-server"></i>
+            <?= htmlspecialchars($guide['name'], ENT_QUOTES, 'UTF-8') ?>
+        </span>
+        <span class="log-exposed__path"><?= htmlspecialchars($guide['where'], ENT_QUOTES, 'UTF-8') ?></span>
     </div>
 
-    <div class="rewrite-code">
-        <button type="button" class="rewrite-code__copy" id="logExposedCopy">
-            <i class="fa fa-copy"></i> 复制
-        </button>
+    <div class="log-exposed__code">
+        <div class="log-exposed__code-bar">
+            <span class="log-exposed__file">
+                <i class="fa fa-file-code-o"></i>
+                <?= htmlspecialchars($guide['file'], ENT_QUOTES, 'UTF-8') ?>
+            </span>
+            <button type="button" class="rewrite-code__copy" id="logExposedCopy">
+                <i class="fa fa-copy"></i> 复制
+            </button>
+        </div>
         <pre><code id="logExposedCode"><?= htmlspecialchars($guide['code'], ENT_QUOTES, 'UTF-8') ?></code></pre>
     </div>
 </div>
@@ -132,62 +147,156 @@ include __DIR__ . '/header.php';
 </div>
 
 <style>
-.form-tips--warn {
+/* 整页固定高度：只有代码区内部滚动，不再出现内外双滚动条 */
+.popup-inner.log-exposed {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 16px 18px 12px;
+}
+
+.log-exposed__alert {
+    flex-shrink: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
     background: #fff7ed;
-    border-color: #fed7aa;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
     color: #78350f;
 }
-.form-tips--warn strong {
-    color: #9a3412;
-    display: block;
-    margin-bottom: 6px;
+.log-exposed__alert-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    font-size: 16px;
+    color: #ea580c;
 }
-.form-tips--warn p {
+.log-exposed__alert-body {
+    min-width: 0;
+}
+.log-exposed__alert-body strong {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 14px;
+    color: #9a3412;
+}
+.log-exposed__alert-body p {
     margin: 0;
+    font-size: 13px;
     line-height: 1.6;
 }
+
 .log-exposed__where {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 14px 0 8px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin: 12px 2px 8px;
     font-size: 12px;
     color: #6b7280;
 }
-.log-exposed__where i { color: #6366f1; }
-.rewrite-code {
-    position: relative;
-    background: #1e293b;
+.log-exposed__server {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    background: #eef2ff;
+    border-radius: 999px;
+    color: #4f46e5;
+    font-weight: 500;
+}
+.log-exposed__path {
+    min-width: 0;
+    line-height: 1.5;
+}
+
+.log-exposed__code {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #0f172a;
+    border: 1px solid #1e293b;
     border-radius: 8px;
     overflow: hidden;
 }
-.rewrite-code pre {
-    margin: 0;
-    padding: 16px;
-    max-height: 320px;
-    overflow: auto;
+.log-exposed__code-bar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 10px 7px 14px;
+    background: #1e293b;
+    border-bottom: 1px solid #334155;
 }
-.rewrite-code code {
+.log-exposed__file {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #94a3b8;
+}
+.log-exposed__code pre {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 12px 14px;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #475569 transparent;
+}
+.log-exposed__code pre::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+.log-exposed__code pre::-webkit-scrollbar-thumb {
+    background: #475569;
+    border-radius: 4px;
+}
+.log-exposed__code pre::-webkit-scrollbar-track {
+    background: transparent;
+}
+.log-exposed__code code {
     font-family: Menlo, Consolas, Monaco, monospace;
     font-size: 12px;
     line-height: 1.7;
     color: #e2e8f0;
     white-space: pre;
 }
+
 .rewrite-code__copy {
-    position: absolute;
-    top: 8px;
-    right: 8px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     padding: 4px 10px;
-    border: 1px solid rgba(255, 255, 255, .25);
+    border: 1px solid rgba(148, 163, 184, .35);
     border-radius: 4px;
-    background: rgba(255, 255, 255, .08);
+    background: rgba(255, 255, 255, .06);
     color: #e2e8f0;
     font-size: 12px;
+    line-height: 1.4;
     cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
 }
-.rewrite-code__copy:hover { background: rgba(255, 255, 255, .16); }
-.rewrite-code__copy.is-done { color: #86efac; border-color: rgba(134, 239, 172, .5); }
+.rewrite-code__copy:hover {
+    background: rgba(255, 255, 255, .14);
+    border-color: rgba(148, 163, 184, .6);
+}
+.rewrite-code__copy.is-done {
+    color: #86efac;
+    border-color: rgba(134, 239, 172, .5);
+}
+
+@media (max-width: 520px) {
+    .popup-inner.log-exposed { padding: 12px 12px 10px; }
+    .log-exposed__alert { padding: 10px 12px; }
+    .log-exposed__code pre { padding: 10px 12px; }
+    .log-exposed__code code { font-size: 11.5px; }
+}
 </style>
 
 <script>
