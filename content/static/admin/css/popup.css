@@ -767,3 +767,130 @@ html, body.popup-body {
 .editor-content a:hover {
     text-decoration: underline;
 }
+/* ============================================================
+   修改密码弹窗
+   ============================================================ */
+.pwd-page {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: transparent;
+}
+.pwd-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 16px 16px;
+}
+.pwd-form { display: flex; flex-direction: column; gap: 10px; }
+.pwd-section {
+    padding: 12px 14px 14px;
+    background: #fff;
+    border: 1px solid #e8e8e8;
+    border-radius: 5px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.pwd-section__title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #374151;
+}
+.pwd-section__title i {
+    font-size: 12px;
+    color: #4f46e5;
+}
+.pwd-section .pwd-field + .pwd-field { margin-top: 14px; }
+.pwd-field__label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #4b5563;
+}
+.pwd-field__req { margin-left: 3px; color: #e11d48; font-weight: 600; }
+.pwd-input-wrap { position: relative; }
+.pwd-input-wrap > i {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    color: #9ca3af;
+    pointer-events: none;
+}
+.pwd-input {
+    width: 100%;
+    height: 40px;
+    padding: 0 42px 0 34px;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 13.5px;
+    color: #1f2937;
+    font-family: inherit;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pwd-input::placeholder { color: #9ca3af; }
+.pwd-input:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+.pwd-toggle {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    bottom: 4px;
+    width: 34px;
+    border: none;
+    border-radius: 3px;
+    background: transparent;
+    color: #9ca3af;
+    font-size: 13px;
+    cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+.pwd-toggle:hover { color: #4f46e5; background: #f5f6f8; }
+.pwd-footer {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    background: #fcfcfd;
+    border-top: 1px solid #f0f2f5;
+}
+.pwd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 36px;
+    padding: 0 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    background: #fff;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.pwd-btn:hover { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
+.pwd-btn i { font-size: 12px; }
+.pwd-btn--primary {
+    background: #4f46e5;
+    border-color: #4f46e5;
+    color: #fff;
+}
+.pwd-btn--primary:hover { background: #4338ca; border-color: #4338ca; color: #fff; }
+.pwd-btn:disabled { opacity: 0.6; cursor: not-allowed; }

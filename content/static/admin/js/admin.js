@@ -548,6 +548,19 @@
     }
 
     /**
+     * 离开控制台时卸载控制台样式：
+     * dashboard.css 里有 `.admin-page { background: unset; }` 等全局规则，
+     * 若 Pjax 切到其它页面后仍留在 head 里（整页刷新才会重建 head），
+     * 会覆盖掉其它页面的页面背景与卡片样式。
+     */
+    function removeDashboardCss() {
+        var link = document.getElementById('emDashboardCss');
+        if (link && link.parentNode) {
+            link.parentNode.removeChild(link);
+        }
+    }
+
+    /**
      * Pjax 局部页面加载
      */
     function initPjax() {
@@ -581,6 +594,8 @@
             target.href = options.url;
             if (target.pathname === (window.EM_ADMIN_PATH || '/admin') + '/home') {
                 ensureDashboardCss();
+            } else {
+                removeDashboardCss();
             }
         });
 

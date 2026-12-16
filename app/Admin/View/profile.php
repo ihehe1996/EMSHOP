@@ -6,54 +6,94 @@ $esc = function (string $str): string {
     return htmlspecialchars($str, ENT_QUOTES, 'UTF-8');
 };
 $avatarUrl = !empty($userFull['avatar']) ? $esc((string) $userFull['avatar']) : $esc(defined('EM_AVATAR') ? EM_AVATAR : '/content/static/img/avatar.jpeg');
+$defaultAvatar = $esc(defined('EM_AVATAR') ? EM_AVATAR : '/content/static/img/avatar.jpeg');
+$displayName = trim((string) (($userFull['nickname'] ?? '') !== '' ? $userFull['nickname'] : ($userFull['username'] ?? '')));
+if ($displayName === '') {
+    $displayName = '管理员';
+}
 ?>
-<div class="admin-page">
-    <h1 class="admin-page__title">个人信息</h1>
+<div class="admin-page profile-page">
+    <div class="profile-layout">
+        <!-- 左侧：头像与账号 -->
+        <aside class="profile-card profile-card--avatar">
+            <div class="profile-avatar" id="profileAvatarField">
+                <img src="<?php echo $avatarUrl; ?>" alt="头像" id="profileAvatarPreview" layer-src="<?php echo $avatarUrl; ?>" onerror="this.src='<?php echo $defaultAvatar; ?>';this.onerror=null;">
+            </div>
+            <div class="profile-avatar__name"><?php echo $esc($displayName); ?></div>
+            <div class="profile-avatar__role">超级管理员</div>
 
-    <div class="admin-profile">
-        <!-- 头像区域 -->
-        <div class="admin-profile__section">
-            <h3 class="admin-profile__section-title">头像</h3>
-            <div class="admin-profile__avatar-field" id="profileAvatarField">
-                <img src="<?php echo $avatarUrl; ?>" alt="头像" id="profileAvatarPreview" layer-src="<?php echo $avatarUrl; ?>" onerror="this.src='<?php echo $esc(defined('EM_AVATAR') ? EM_AVATAR : '/content/static/img/avatar.jpeg'); ?>';this.onerror=null;">
-                <input type="text" class="admin-profile__avatar-url" id="profileAvatarUrl" placeholder="头像图片 URL，可上传或选择" readonly disabled value="<?= empty($userFull['avatar']) ? '' : $userFull['avatar'] ?>">
-                <div class="admin-profile__avatar-btns">
-                    <button type="button" class="layui-btn layui-btn-xs" id="profileAvatarBtn" title="上传"><i class="fa fa-upload"></i></button>
-                    <button type="button" class="layui-btn layui-btn-xs layui-btn-normal" id="profileAvatarPickBtn" title="选择"><i class="fa fa-image"></i></button>
-                    <button type="button" class="layui-btn layui-btn-xs layui-btn-danger" id="profileResetAvatarBtn" title="重置"><i class="fa fa-times"></i></button>
+            <input type="hidden" id="profileAvatarUrl" value="<?= empty($userFull['avatar']) ? '' : $esc((string) $userFull['avatar']) ?>">
+
+            <div class="profile-avatar__actions">
+                <button type="button" class="profile-btn profile-btn--primary" id="profileAvatarBtn">
+                    <i class="fa fa-upload"></i> 上传头像
+                </button>
+                <button type="button" class="profile-btn" id="profileAvatarPickBtn">
+                    <i class="fa fa-image"></i> 从图库选择
+                </button>
+            </div>
+            <button type="button" class="profile-avatar__reset" id="profileResetAvatarBtn">
+                <i class="fa fa-undo"></i> 恢复默认头像
+            </button>
+
+            <p class="profile-avatar__hint">支持 JPG / PNG / GIF / WebP，大小不超过 2MB；点击头像可查看大图</p>
+        </aside>
+
+        <!-- 右侧：基本信息 -->
+        <section class="profile-card profile-card--form">
+            <div class="profile-card__head">
+                <span class="profile-card__title-ico"><i class="fa fa-user-o"></i></span>
+                <div class="profile-card__titles">
+                    <div class="profile-card__title">基本信息</div>
+                    <div class="profile-card__sub">修改后将在后台右上角同步显示</div>
                 </div>
             </div>
-        </div>
 
-        <!-- 基本信息 -->
-        <div class="admin-profile__section">
-            <h3 class="admin-profile__section-title">基本信息</h3>
-            <form class="admin-form" id="profileInfoForm">
+            <form class="profile-form" id="profileInfoForm">
                 <input type="hidden" name="action" value="profile">
                 <input type="hidden" name="csrf_token" value="<?php echo $esc($csrfToken); ?>">
-                <div class="admin-form__group">
-                    <label class="admin-form__label" for="profileUsername">账号</label>
-                    <input type="text" class="admin-form__input" id="profileUsername" name="username" value="<?php echo $esc((string) $userFull['username']); ?>" maxlength="30">
+
+                <div class="profile-form__grid">
+                    <div class="profile-field">
+                        <label class="profile-field__label" for="profileUsername">账号<span class="profile-field__req" aria-hidden="true">*</span></label>
+                        <div class="profile-field__control">
+                            <i class="fa fa-user-o"></i>
+                            <input type="text" class="profile-field__input" id="profileUsername" name="username" value="<?php echo $esc((string) $userFull['username']); ?>" maxlength="30" placeholder="请输入账号">
+                        </div>
+                    </div>
+                    <div class="profile-field">
+                        <label class="profile-field__label" for="profileNickname">昵称<span class="profile-field__req" aria-hidden="true">*</span></label>
+                        <div class="profile-field__control">
+                            <i class="fa fa-id-card-o"></i>
+                            <input type="text" class="profile-field__input" id="profileNickname" name="nickname" value="<?php echo $esc((string) $userFull['nickname']); ?>" maxlength="50" placeholder="请输入昵称">
+                        </div>
+                    </div>
+                    <div class="profile-field">
+                        <label class="profile-field__label" for="profileEmail">邮箱</label>
+                        <div class="profile-field__control">
+                            <i class="fa fa-envelope-o"></i>
+                            <input type="email" class="profile-field__input" id="profileEmail" name="email" value="<?php echo $esc((string) $userFull['email']); ?>" maxlength="120" placeholder="可选填写">
+                        </div>
+                    </div>
+                    <div class="profile-field">
+                        <label class="profile-field__label" for="profileMobile">手机号码</label>
+                        <div class="profile-field__control">
+                            <i class="fa fa-mobile"></i>
+                            <input type="text" class="profile-field__input" id="profileMobile" name="mobile" value="<?php echo $esc((string) ($userFull['mobile'] ?? '')); ?>" maxlength="20" placeholder="可选填写">
+                        </div>
+                    </div>
                 </div>
-                <div class="admin-form__group">
-                    <label class="admin-form__label" for="profileNickname">昵称</label>
-                    <input type="text" class="admin-form__input" id="profileNickname" name="nickname" value="<?php echo $esc((string) $userFull['nickname']); ?>" maxlength="50">
-                </div>
-                <div class="admin-form__group">
-                    <label class="admin-form__label" for="profileEmail">邮箱</label>
-                    <input type="email" class="admin-form__input" id="profileEmail" name="email" value="<?php echo $esc((string) $userFull['email']); ?>" maxlength="120">
-                </div>
-                <div class="admin-form__group">
-                    <label class="admin-form__label" for="profileMobile">手机号码</label>
-                    <input type="text" class="admin-form__input" id="profileMobile" name="mobile" value="<?php echo $esc((string) ($userFull['mobile'] ?? '')); ?>" maxlength="20" placeholder="可选填写">
-                </div>
-                <div class="admin-form__actions">
-                    <button type="submit" class="admin-btn admin-btn--primary">保存修改</button>
-                    <button type="button" class="admin-btn" id="changePasswordBtn">修改密码</button>
+
+                <div class="profile-form__foot">
+                    <button type="button" class="profile-btn profile-btn--soft" id="changePasswordBtn">
+                        <i class="fa fa-lock"></i> 修改密码
+                    </button>
+                    <button type="submit" class="profile-btn profile-btn--primary">
+                        <i class="fa fa-check"></i> 保存修改
+                    </button>
                 </div>
             </form>
-        </div>
-
+        </section>
     </div>
 </div>
 
@@ -85,7 +125,7 @@ $(function(){
         $('#profileInfoForm').on('submit', function (e) {
             e.preventDefault();
             var $btn = $(this).find('button[type="submit"]');
-            $btn.prop('disabled', true).text('保存中...');
+            $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> 保存中...');
 
             $.ajax({
                 url: '<?= EM_ADMIN_PATH ?>/profile',
@@ -94,7 +134,7 @@ $(function(){
                 dataType: 'json',
                 success: function (res) {
                     if (res.code === 200) {
-                        layer.msg(res.msg);
+                        EmToast.ok(res.msg);
                         updateCsrf(res.data.csrf_token);
                         // 同步右上角用户名显示
                         if (res.data.user) {
@@ -108,14 +148,14 @@ $(function(){
                             }
                         }
                     } else {
-                        layer.msg(res.msg);
+                        EmToast.err(res.msg);
                     }
                 },
                 error: function () {
-                    layer.msg('网络错误，请重试');
+                    EmToast.err('网络错误，请重试');
                 },
                 complete: function () {
-                    $btn.prop('disabled', false).text('保存修改');
+                    $btn.prop('disabled', false).html('<i class="fa fa-check"></i> 保存修改');
                 }
             });
         });
@@ -142,11 +182,11 @@ $(function(){
 
         function openCropper(file) {
             if (!file.type.match(/image\/(jpeg|png|gif|webp)/i)) {
-                layer.msg('仅支持 JPG、PNG、GIF、WebP 格式');
+                EmToast.err('仅支持 JPG、PNG、GIF、WebP 格式');
                 return;
             }
             if (file.size > 2048 * 1024) {
-                layer.msg('图片大小不能超过 2MB');
+                EmToast.err('图片大小不能超过 2MB');
                 return;
             }
 
@@ -230,15 +270,15 @@ $(function(){
                                         $avatarImg.attr('src', currentAvatar).attr('layer-src', currentAvatar);
                                         $('#profileAvatarUrl').val(currentAvatar);
                                         $('.admin-avatar').html('<img src="' + currentAvatar + '" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;">');
-                                        layer.msg(res.msg);
+                                        EmToast.ok(res.msg);
                                         updateCsrf(res.data.csrf_token);
                                     } else {
-                                        layer.msg(res.msg);
+                                        EmToast.err(res.msg);
                                     }
                                 },
                                 error: function () {
                                     $('#avatarUploadLoading').remove();
-                                    layer.msg('上传失败，请重试');
+                                    EmToast.err('上传失败，请重试');
                                 }
                             });
 
@@ -275,15 +315,15 @@ $(function(){
                                             $avatarImg.attr('src', currentAvatar).attr('layer-src', currentAvatar);
                                             $('#profileAvatarUrl').val(currentAvatar);
                                             $('.admin-avatar').html('<img src="' + currentAvatar + '" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;">');
-                                            layer.msg('头像已更新');
+                                            EmToast.ok('头像已更新');
                                             updateCsrf(res.data.csrf_token);
                                         } else {
-                                            layer.msg(res.msg);
+                                            EmToast.err(res.msg);
                                         }
                                     },
                                     error: function () {
                                         $('#avatarUploadLoading').remove();
-                                        layer.msg('上传失败，请重试');
+                                        EmToast.err('上传失败，请重试');
                                     }
                                 });
 
@@ -411,15 +451,15 @@ $(function(){
                                         $avatarImg.attr('src', currentAvatar).attr('layer-src', currentAvatar);
                                         $('#profileAvatarUrl').val(currentAvatar);
                                         $('.admin-avatar').html('<img src="' + currentAvatar + '" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;">');
-                                        layer.msg('头像已更新');
+                                        EmToast.ok('头像已更新');
                                         updateCsrf(res.data.csrf_token);
                                     } else {
-                                        layer.msg(res.msg);
+                                        EmToast.err(res.msg);
                                     }
                                 },
                                 error: function () {
                                     $('#avatarUploadLoading').remove();
-                                    layer.msg('上传失败，请重试');
+                                    EmToast.err('上传失败，请重试');
                                 }
                             });
 
@@ -457,15 +497,15 @@ $(function(){
                                             $avatarImg.attr('src', currentAvatar).attr('layer-src', currentAvatar);
                                             $('#profileAvatarUrl').val(currentAvatar);
                                             $('.admin-avatar').html('<img src="' + currentAvatar + '" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;">');
-                                            layer.msg('头像已更新');
+                                            EmToast.ok('头像已更新');
                                             updateCsrf(res.data.csrf_token);
                                         } else {
-                                            layer.msg(res.msg);
+                                            EmToast.err(res.msg);
                                         }
                                     },
                                     error: function () {
                                         $('#avatarUploadLoading').remove();
-                                        layer.msg('上传失败，请重试');
+                                        EmToast.err('上传失败，请重试');
                                     }
                                 });
 
@@ -483,7 +523,7 @@ $(function(){
                 });
             };
             img.onerror = function () {
-                layer.msg('图片加载失败');
+                EmToast.err('图片加载失败');
             };
             img.src = url;
         };
@@ -512,9 +552,39 @@ $(function(){
             });
         });
 
-        // 恢复默认头像
+        // 恢复默认头像：先二次确认，确认后再提交
         $('#profileResetAvatarBtn').on('click', function () {
             var $btn = $(this);
+            if ($btn.prop('disabled')) return;
+            var idx = layer.open({
+                type: 1,
+                title: false,
+                skin: 'admin-modal admin-confirm-modal',
+                area: [window.innerWidth >= 480 ? '360px' : '90%', 'auto'],
+                shadeClose: true,
+                closeBtn: 0,
+                content: '<div class="admin-confirm">' +
+                    '<span class="admin-confirm__icon"><i class="fa fa-undo"></i></span>' +
+                    '<div class="admin-confirm__title">恢复默认头像</div>' +
+                    '<div class="admin-confirm__desc">恢复后将使用系统默认头像，当前自定义头像会被移除。</div>' +
+                    '<div class="admin-confirm__actions">' +
+                        '<button type="button" class="admin-confirm__btn admin-confirm__btn--cancel">取消</button>' +
+                        '<button type="button" class="admin-confirm__btn admin-confirm__btn--ok">恢复默认</button>' +
+                    '</div>' +
+                '</div>',
+                success: function (layero) {
+                    layero.find('.admin-confirm__btn--cancel').on('click', function () {
+                        layer.close(idx);
+                    });
+                    layero.find('.admin-confirm__btn--ok').on('click', function () {
+                        layer.close(idx);
+                        doResetAvatar($btn);
+                    });
+                }
+            });
+        });
+
+        function doResetAvatar($btn) {
             $btn.prop('disabled', true);
             $.ajax({
                 url: '<?= EM_ADMIN_PATH ?>/profile',
@@ -531,20 +601,20 @@ $(function(){
                         $('#profileAvatarPreview').attr('src', defaultAvatar).attr('layer-src', defaultAvatar);
                         $('#profileAvatarUrl').val('');
                         $('.admin-avatar').html('<img src="' + defaultAvatar + '" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;">');
-                        layer.msg(res.msg);
+                        EmToast.ok(res.msg);
                         updateCsrf(res.data.csrf_token);
                     } else {
-                        layer.msg(res.msg);
+                        EmToast.err(res.msg);
                     }
                 },
                 error: function () {
-                    layer.msg('网络错误，请重试');
+                    EmToast.err('网络错误，请重试');
                 },
                 complete: function () {
                     $btn.prop('disabled', false);
                 }
             });
-        });
+        }
 
     });
 

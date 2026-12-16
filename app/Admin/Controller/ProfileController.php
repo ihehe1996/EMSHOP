@@ -66,11 +66,12 @@ final class ProfileController extends BaseAdminController
                         $this->response->error($nicknameErr);
                     }
 
-                    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    // 邮箱选填：留空允许保存，填写时校验格式与占用
+                    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                         $this->response->error('请输入有效的邮箱地址');
                     }
 
-                    if ($userModel->isEmailTaken($email, $userId)) {
+                    if ($email !== '' && $userModel->isEmailTaken($email, $userId)) {
                         $this->response->error('该邮箱已被其他用户使用');
                     }
 
