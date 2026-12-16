@@ -34,7 +34,7 @@ namespace App\Support;
  *   - 任何情况下都不抛异常、不影响业务主流程；
  *   - 不做字段脱敏：日志内容原样记录，访问控制由站点负责
  *     （logs 已配 web.config / .htaccess 拦截，直连返回 404）；
- *   - 只做 UTF-8 清洗与长度截断；
+ *   - 只做 UTF-8 清洗，不截断长度（便于事后完整还原请求与堆栈）；
  *   - 方法签名对齐 PSR-3 的 debug/info/warning/error + context，
  *     将来换 Monolog 之类的实现，调用点不用改。
  */
@@ -47,21 +47,6 @@ final class Logger
         'warning' => 2,
         'error'   => 3,
     ];
-
-    /** 单行上限（字节）。堆栈可能很长，截断避免单行失控。 */
-    private const MAX_LINE_BYTES = 8192;
-
-    /** 堆栈最多保留的行数 */
-    private const MAX_TRACE_LINES = 30;
-
-    /** 参数日志：单个值最多保留的字符数 */
-    private const PARAM_MAX_VALUE_CHARS = 200;
-
-    /** 参数日志：参数 JSON 的总上限（字节），超出只留预览 */
-    private const PARAM_MAX_JSON_BYTES = 4096;
-
-    /** 参数日志：JSON 请求体的读取上限（字节） */
-    private const PARAM_BODY_MAX_BYTES = 65536;
 
     /** @var bool 全局处理器是否已注册 */
     private static $handlersRegistered = false;
@@ -129,10 +114,6 @@ final class Logger
         }
 
         $trace = explode("\n", $e->getTraceAsString());
-        if (count($trace) > self::MAX_TRACE_LINES) {
-            $trace = array_slice($trace, 0, self::MAX_TRACE_LINES);
-            $trace[] = '...(truncated)';
-        }
 
         self::log('error', $message, [
             'file'  => $e->getFile(),
@@ -253,7 +234,7 @@ final class Logger
      * 记录内容：方法 + 主机 + URI -> 状态码、耗时、操作者、是否 Ajax，
      * 以及请求头（含 Cookie）和请求参数（GET / POST / JSON body / 上传文件元信息）。
      *
-     * 请求头与参数都原样记录（不做字段打码）：单值截断、总量封顶，保证单行不被撑爆；
+     * 请求头与参数都原样记录（不做字段打码、不截断）；
      * 上传文件只记字段名、文件名、大小、MIME，不记内容。
      *
      * 访问日志及其参数/请求头始终记录，没有开关。
@@ -277,11 +258,6 @@ final class Logger
                 $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
                 $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
                 $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
-
-                // 查询串可能很长（回调、筛选参数），截断避免单行失控
-                if (strlen($uri) > 300) {
-                    $uri = substr($uri, 0, 300) . '...';
-                }
 
                 $status = function_exists('http_response_code') ? (int) http_response_code() : 0;
 
@@ -368,7 +344,7 @@ final class Logger
     /**
      * 收集本次请求的参数：GET / POST / JSON body / 上传文件元信息。
      *
-     * 参数原样记录，不做字段打码；单值截断；参数总量超限只留预览。
+     * 参数原样记录，不做字段打码、不截断。
      * 文件只记元信息，不读内容。
      *
      * @return array<string, mixed>
@@ -406,21 +382,11 @@ final class Logger
             $params['files'] = $files;
         }
 
-        // 总量兜底：参数占了整行上限就没有堆栈/状态码的位置了，超限只留预览
-        $json = json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR);
-        if (is_string($json) && strlen($json) > self::PARAM_MAX_JSON_BYTES) {
-            return [
-                '_truncated' => true,
-                '_bytes'     => strlen($json),
-                '_preview'   => mb_substr($json, 0, self::PARAM_MAX_JSON_BYTES),
-            ];
-        }
-
         return $params;
     }
 
     /**
-     * 递归规范化参数：UTF-8 清洗 + 单值截断，不做字段打码。
+     * 递归规范化参数：UTF-8 清洗，不截断，不做字段打码。
      *
      * @param array<mixed> $params
      * @return array<mixed>
@@ -450,17 +416,11 @@ final class Logger
     }
 
     /**
-     * 单值截断：参数里可能有整段商品详情，不截断会把日志撑爆。
+     * 单值仅做 UTF-8 清洗，不截断。
      */
     private static function truncateParam(string $value): string
     {
-        $value = self::scrubUtf8($value);
-
-        if (mb_strlen($value) <= self::PARAM_MAX_VALUE_CHARS) {
-            return $value;
-        }
-
-        return mb_substr($value, 0, self::PARAM_MAX_VALUE_CHARS) . '...(' . strlen($value) . 'B)';
+        return self::scrubUtf8($value);
     }
 
     /**
@@ -511,7 +471,7 @@ final class Logger
     }
 
     /**
-     * 读取原始请求体（仅 JSON 请求用，读取上限 PARAM_BODY_MAX_BYTES）。
+     * 读取原始请求体（仅 JSON 请求用，完整读取）。
      */
     private static function readRawBody(): string
     {
@@ -520,7 +480,7 @@ final class Logger
             return '';
         }
 
-        $raw = @stream_get_contents($fp, self::PARAM_BODY_MAX_BYTES);
+        $raw = @stream_get_contents($fp);
         @fclose($fp);
 
         return is_string($raw) ? $raw : '';
@@ -697,11 +657,6 @@ final class Logger
                 if (is_string($json) && $json !== '') {
                     $line .= ' ' . $json;
                 }
-            }
-
-            // 单行上限：堆栈或超长参数不至于把一行写到不可读
-            if (strlen($line) > self::MAX_LINE_BYTES) {
-                $line = mb_strcut($line, 0, self::MAX_LINE_BYTES) . ' ...[truncated]';
             }
 
             @file_put_contents($file, $line . PHP_EOL, FILE_APPEND | LOCK_EX);
