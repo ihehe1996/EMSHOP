@@ -26,11 +26,19 @@ $guides = [
         'name'  => 'Nginx',
         'where' => '宝塔 → 网站 → 设置 → 伪静态，整段替换后保存',
         'code'  => <<<'CODE'
-# 程序日志目录禁止直接下载
-location ^~ /content/logs/ {
-    deny all;
+# 禁止直接访问 .env（开发配置，含数据库密码）
+location = /.env {
+    return 404;
 }
 
+# 程序日志目录禁止直接下载（content/logs/YYYY-MM/YYYY-MM-DD.log）
+location ^~ /content/logs/ {
+    return 404;
+}
+
+location ~* ^/(content|logs|uploads|uploadfile|cache|tmp)/.*\.php(/|$) {
+    return 404;
+}
 location / {
     try_files $uri $uri/ /index.php$is_args$args;
 }

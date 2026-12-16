@@ -582,7 +582,17 @@ function installer_rewrite_server(): array
 function installer_rewrite_guides(): array
 {
     $nginxCode = <<<'CODE'
-location ~* ^/content/(logs|uploads|uploadfile|cache|tmp)/.*\.php(/|$) {
+# 禁止直接访问 .env（开发配置，含数据库密码）
+location = /.env {
+    return 404;
+}
+
+# 程序日志目录禁止直接下载（content/logs/YYYY-MM/YYYY-MM-DD.log）
+location ^~ /content/logs/ {
+    return 404;
+}
+
+location ~* ^/(content|logs|uploads|uploadfile|cache|tmp)/.*\.php(/|$) {
     return 404;
 }
 location / {
