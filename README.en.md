@@ -15,9 +15,6 @@
 
 ---
 
-> [!WARNING]
-> This project is under active development and not yet officially released. The `main` branch is currently a placeholder — please do not use test code from the `develop` branch in production. Stable releases will be published under [Releases](../../releases).
-
 ## What is EMSHOP
 
 EMSHOP is an open-source e-commerce / CMS system written in PHP, built for **multi-vendor, pluggable product types, and multi-currency** scenarios. The core stays lean and orchestration-only; product types, payments, upstream integrations and more are extended through plugins. It also ships with CMS essentials: blog, pages, media, navigation, and i18n.
@@ -49,8 +46,8 @@ Illustrated walkthrough (Baota Panel): **[EMSHOP Installation Guide · Baota Pan
 ## Quick Start
 
 ```bash
-# 1. Clone the develop branch
-git clone -b develop https://github.com/ihehe1996/EMSHOP.git
+# 1. Clone the repository (main = stable; switch to develop for development)
+git clone https://github.com/ihehe1996/EMSHOP.git
 cd EMSHOP
 
 # 2. Prepare environment config (optional)
@@ -87,7 +84,7 @@ php server restart   # restart
 
 | Branch | Purpose |
 | --- | --- |
-| `main` | Stable release snapshots (no code yet) |
+| `main` | Stable releases |
 | `develop` | Active development mainline, changes frequently |
 
 Base your feature branches on `develop` and target PRs at `develop`.

@@ -15,9 +15,6 @@
 
 ---
 
-> [!WARNING]
-> 本项目当前处于开发阶段，尚未正式上线。`main` 分支暂为占位，请勿将 `develop` 分支的测试代码用于生产环境。稳定版本发布后会在 [Releases](../../releases) 提供下载。
-
 ## EMSHOP 是什么
 
 EMSHOP 是一套基于 PHP 的开源电商 / 内容管理系统，面向**多商户、多商品类型、多币种**等场景。核心保持精简与可编排，商品类型、支付、上游对接等能力通过插件扩展，同时内置博客、页面、媒体等 CMS 基础模块。
@@ -49,8 +46,8 @@ EMSHOP 是一套基于 PHP 的开源电商 / 内容管理系统，面向**多商
 ## 快速开始
 
 ```bash
-# 1. 克隆开发分支
-git clone -b develop https://github.com/ihehe1996/EMSHOP.git
+# 1. 克隆仓库（main 为稳定版；开发请切到 develop）
+git clone https://github.com/ihehe1996/EMSHOP.git
 cd EMSHOP
 
 # 2. 准备环境配置（可选）
@@ -87,7 +84,7 @@ php server restart   # 重启
 
 | 分支 | 说明 |
 | --- | --- |
-| `main` | 稳定发布快照（当前暂未放代码） |
+| `main` | 稳定发布版本 |
 | `develop` | 开发主线，代码会频繁变动 |
 
 贡献代码请基于 `develop` 切分支，PR 目标分支选 `develop`。
