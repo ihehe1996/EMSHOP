@@ -343,6 +343,63 @@
                 $('#adminUserMenu').removeClass('is-open');
             }
         });
+
+        // 退出登录二次确认
+        $(document).off('click.admin-logout').on('click.admin-logout', '.admin-dropdown-link--danger', function (e) {
+            e.preventDefault();
+            var href = $(this).attr('href');
+            if (!href) return;
+            $('#adminUserMenu').removeClass('is-open');
+
+            function go() {
+                window.location.href = href;
+            }
+            if (window.layui && typeof window.layui.use === 'function') {
+                window.layui.use(['layer'], function () {
+                    var layer = window.layui.layer;
+                    var $trigger = $('#adminUserMenu .admin-user-menu__trigger');
+                    var name = $.trim($trigger.find('.admin-user-menu__meta strong').text()) || '当前账号';
+                    var role = $.trim($trigger.find('.admin-user-menu__meta small').text()) || '管理员';
+                    var avatar = $trigger.find('.admin-avatar img').attr('src') || '';
+                    var accountHtml = '<div class="admin-confirm__account">' +
+                        (avatar ? '<img class="admin-confirm__avatar" src="' + emEsc(avatar) + '" alt="">' : '') +
+                        '<div class="admin-confirm__user">' +
+                            '<div class="admin-confirm__name">' + emEsc(name) + '</div>' +
+                            '<div class="admin-confirm__role">' + emEsc(role) + '</div>' +
+                        '</div>' +
+                    '</div>';
+                    var idx = layer.open({
+                        type: 1,
+                        title: false,
+                        skin: 'admin-modal admin-confirm-modal',
+                        area: [window.innerWidth >= 480 ? '360px' : '90%', 'auto'],
+                        shadeClose: true,
+                        closeBtn: 0,
+                        content: '<div class="admin-confirm">' +
+                            '<span class="admin-confirm__icon"><i class="fa fa-power-off"></i></span>' +
+                            '<div class="admin-confirm__title">退出登录</div>' +
+                            '<div class="admin-confirm__desc">退出后需要重新登录，才能继续管理后台。</div>' +
+                            accountHtml +
+                            '<div class="admin-confirm__actions">' +
+                                '<button type="button" class="admin-confirm__btn admin-confirm__btn--cancel">取消</button>' +
+                                '<button type="button" class="admin-confirm__btn admin-confirm__btn--ok"><i class="fa fa-sign-out"></i> 退出登录</button>' +
+                            '</div>' +
+                        '</div>',
+                        success: function (layero) {
+                            layero.find('.admin-confirm__btn--cancel').on('click', function () {
+                                layer.close(idx);
+                            });
+                            layero.find('.admin-confirm__btn--ok').on('click', function () {
+                                layer.close(idx);
+                                go();
+                            });
+                        }
+                    });
+                });
+            } else if (window.confirm('确定要退出登录吗？')) {
+                go();
+            }
+        });
     }
 
     /**

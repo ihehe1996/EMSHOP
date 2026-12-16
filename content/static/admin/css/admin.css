@@ -1630,3 +1630,88 @@ body.sidebar-pre-collapsed .admin-right {
         overscroll-behavior-x: contain;
     }
 }
+
+/* ================================================
+   退出登录确认弹窗
+   ================================================ */
+.layui-layer.admin-confirm-modal .layui-layer-content { padding: 0 !important; }
+
+.admin-confirm {
+    padding: 24px 22px 20px;
+    text-align: center;
+    background: #fff;
+    border-radius: 5px;
+}
+.admin-confirm__icon {
+    width: 46px; height: 46px;
+    margin: 0 auto 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 5px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #e11d48;
+    font-size: 18px;
+}
+.admin-confirm__title {
+    font-size: 16px; font-weight: 600; color: #0f172a; line-height: 1.4;
+}
+.admin-confirm__desc {
+    margin-top: 6px;
+    font-size: 12.5px; line-height: 1.7; color: #6b7280;
+}
+.admin-confirm__account {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 16px;
+    padding: 9px 12px;
+    text-align: left;
+    background: #fafbfc;
+    border: 1px solid #eef0f4;
+    border-radius: 4px;
+}
+.admin-confirm__avatar {
+    width: 30px; height: 30px; flex-shrink: 0;
+    border-radius: 4px;
+    object-fit: cover;
+    background: #f1f3f6;
+}
+.admin-confirm__user { min-width: 0; }
+.admin-confirm__name {
+    font-size: 12.5px; font-weight: 600; color: #0f172a;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.admin-confirm__role {
+    margin-top: 2px;
+    font-size: 11px; color: #9ca3af;
+}
+.admin-confirm__actions {
+    display: flex; gap: 10px;
+    margin-top: 18px;
+}
+.admin-confirm__btn {
+    flex: 1;
+    height: 38px;
+    border-radius: 4px;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.admin-confirm__btn--cancel {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+}
+.admin-confirm__btn--cancel:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+.admin-confirm__btn--ok {
+    background: #e11d48;
+    border: 1px solid #e11d48;
+    color: #fff;
+}
+.admin-confirm__btn--ok:hover {
+    background: #be123c;
+    border-color: #be123c;
+}
+.admin-confirm__btn--ok i { margin-right: 4px; font-size: 12px; }
