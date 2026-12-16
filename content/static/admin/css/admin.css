@@ -66,6 +66,16 @@ body {
     display: contents;
 }
 
+/* 主体框架：侧栏 + 右侧内容区整体投影 */
+.admin-frame {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    border-radius: 5px;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
 /* ================================================
    左侧边栏
    ================================================ */
@@ -982,6 +992,10 @@ body.sidebar-pre-collapsed .admin-right {
     .admin-container {
         padding: 0;
         position: relative;
+    }
+
+    .admin-frame {
+        box-shadow: none;
     }
 
     /* 滚动区底部留白：配合 dvh 修正，长页（如系统设置）最后一屏按钮可滚进可视区 */

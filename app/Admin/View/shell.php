@@ -125,6 +125,7 @@ $emDisclaimerShow = (!defined('EM_DEMO_MODE') || !EM_DEMO_MODE) && !app(\App\Ser
     <div class="admin-overlay" id="adminOverlay"></div>
 
     <div class="admin-container">
+        <div class="admin-frame">
         <!-- 左侧菜单 -->
         <aside class="admin-sidebar<?php if (!empty($_COOKIE['admin_sidebar_collapsed']) && $_COOKIE['admin_sidebar_collapsed'] === '1') { echo ' is-collapsed'; } ?>" id="adminSidebar">
             <div class="admin-sidebar__header">
@@ -403,6 +404,7 @@ $emDisclaimerShow = (!defined('EM_DEMO_MODE') || !EM_DEMO_MODE) && !app(\App\Ser
             <div id="adminContent" class="admin-content">
                 <?php include $adminContentView; ?>
             </div>
+        </div>
         </div>
     </div>
 </div>
