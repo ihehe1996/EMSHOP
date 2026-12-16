@@ -72,35 +72,32 @@ body {
 .admin-sidebar {
     width: 240px;
     flex-shrink: 0;
-    background: #212529;
+    background: #1b2030;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     transition: width .4s cubic-bezier(.4, 0, .2, 1);
-    border-radius: 8px 0 0 8px;
+    border-radius: 5px 0 0 5px;
 }
 
 /* 侧栏头部 */
 .admin-sidebar__header {
-    padding: 24px 16px 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    height: 64px;
+    padding: 0 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     display: flex;
     align-items: center;
-    justify-content: center;
     flex-shrink: 0;
 }
 
 .admin-sidebar__site-name {
-    display: block;
-    font-size: 15px;
-    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    max-width: 100%;
     color: #ffffff;
     text-decoration: none;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-align: center;
-    max-width: 100%;
     transition: opacity 0.2s ease;
 }
 .admin-sidebar__site-name:hover {
@@ -108,6 +105,30 @@ body {
     opacity: 0.88;
 }
 
+.admin-sidebar__brand-icon {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    color: #ffffff;
+    font-size: 18px;
+}
+
+.admin-sidebar__brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.35;
+}
+.admin-sidebar__brand-text strong {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 /* 折叠状态 */
 .admin-sidebar.is-collapsed {
     width: 0;
@@ -136,13 +157,13 @@ body.sidebar-pre-collapsed .admin-sidebar {
 /* 侧栏折叠时，工具栏左上角恢复圆角（因为左侧没有圆角了） */
 body.sidebar-pre-collapsed .admin-toolbar,
 .admin-sidebar.is-collapsed ~ .admin-right .admin-toolbar {
-    border-radius: 8px 8px 0 0;
+    border-radius: 5px 5px 0 0;
 }
 
 /* 侧栏展开时，工具栏左上角无圆角（因为要与左侧圆角衔接） */
 body:not(.sidebar-pre-collapsed) .admin-sidebar:not(.is-collapsed) ~ .admin-right .admin-toolbar,
 .admin-sidebar:not(.is-collapsed) ~ .admin-right .admin-toolbar {
-    border-radius: 0 8px 0 0;
+    border-radius: 0 5px 0 0;
 }
 
 /* 右侧区域本身只在侧栏折叠时有圆角 */
@@ -150,10 +171,10 @@ body:not(.sidebar-pre-collapsed) .admin-sidebar:not(.is-collapsed) ~ .admin-righ
     border-radius: 0;
 }
 body.sidebar-pre-collapsed .admin-right {
-    border-radius: 8px;
+    border-radius: 5px;
 }
 .admin-sidebar.is-collapsed ~ .admin-right {
-    border-radius: 8px;
+    border-radius: 5px;
 }
 
 /* 侧栏内容 */
@@ -161,11 +182,13 @@ body.sidebar-pre-collapsed .admin-right {
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 12px 8px;
+    padding: 14px 10px 16px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
 }
 
 .admin-sidebar__body::-webkit-scrollbar {
-    width: 3px;
+    width: 4px;
 }
 
 .admin-sidebar__body::-webkit-scrollbar-track {
@@ -173,29 +196,32 @@ body.sidebar-pre-collapsed .admin-right {
 }
 
 .admin-sidebar__body::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 2px;
 }
 
 /* ================================================
    菜单分组标题（如"控制台""商城""设置"）
    ================================================ */
 .admin-menu-title {
-    padding: 10px 13px;
+    padding: 14px 10px 6px;
     font-size: 11px;
     font-weight: 600;
-    color: #9ca3af;
-    letter-spacing: .8px;
+    color: #7d818d;
+    letter-spacing: .08em;
     text-transform: uppercase;
     white-space: nowrap;
     user-select: none;
+}
+.admin-sidebar__body > .admin-menu-title:first-child {
+    padding-top: 2px;
 }
 
 /* ================================================
    可展开菜单分组（父级 + 子级）
    ================================================ */
 .admin-menu-group {
-    margin-bottom: 2px;
+    margin-bottom: 4px;
 }
 
 /* 父级菜单（展开/折叠的触发器） */
@@ -203,10 +229,10 @@ body.sidebar-pre-collapsed .admin-right {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 12px 12px;
-    border-radius: 10px;
-    color: #9ca3af;
-    font-size: 14px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    color: #b4b8c2;
+    font-size: 13.5px;
     cursor: pointer;
     user-select: none;
     transition: background .15s ease, color .15s ease;
@@ -219,7 +245,8 @@ body.sidebar-pre-collapsed .admin-right {
     text-align: center;
     font-size: 14px;
     flex-shrink: 0;
-    color: #9ca3af;
+    color: #9a9eaa;
+    transition: color .15s ease;
 }
 
 .admin-menu-group__header > span {
@@ -227,16 +254,16 @@ body.sidebar-pre-collapsed .admin-right {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    letter-spacing: 1.5px;
+    letter-spacing: .04em;
 }
 
 .admin-menu-group__header > i.fa-angle-right {
-    width: 16px;
+    width: 14px;
     text-align: center;
-    font-size: 12px;
+    font-size: 11px;
     flex-shrink: 0;
-    color: #9ca3af;
-    transition: transform .35s cubic-bezier(.4, 0, .2, 1);
+    color: #8a8e99;
+    transition: transform .25s ease, color .15s ease;
 }
 
 .admin-menu-group__header.is-open > i.fa-angle-right {
@@ -244,55 +271,60 @@ body.sidebar-pre-collapsed .admin-right {
 }
 
 .admin-menu-group__header:hover {
-    color: rgba(255, 255, 255, 0.9);
+    color: #ffffff;
 }
 
-.admin-menu-group__header:hover > i,
-.admin-menu-group__header.is-active > i {
-    color: rgba(255, 255, 255, 0.9);
+.admin-menu-group__header:hover > i {
+    color: #e3e5ea;
 }
 
 .admin-menu-group__header.is-active {
-    color: rgba(255, 255, 255, 0.9);
+    color: #ffffff;
+}
+
+.admin-menu-group__header.is-active > i {
+    color: #ffffff;
 }
 
 /* 子菜单容器（由 jQuery slideDown/slideUp 控制平滑动画） */
 .admin-menu-group__body {
-    overflow: hidden;
     display: none;
-    padding-left: 10px;
+    overflow: hidden;
+    padding: 2px 0 4px;
 }
 
-/* 子菜单项 */
+/* 子菜单项：与父级同宽，文字与父级文字左对齐 */
 .admin-menu-item {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 12px 8px 31px;
-    border-radius: 8px;
-    color: #9ca3af;
+    padding: 8px 12px 8px 40px;
+    border-radius: 4px;
+    color: #a6aab5;
     font-size: 13px;
     text-decoration: none;
     cursor: pointer;
-    transition: color .15s ease;
+    transition: background .15s ease, color .15s ease;
     white-space: nowrap;
     overflow: hidden;
-    letter-spacing: 1.5px;
+    letter-spacing: .02em;
 }
 
 .admin-menu-item:hover {
-    color: rgba(255, 255, 255, 1);
+    color: #ffffff;
 }
 
 .admin-menu-item.is-active {
     color: #ffffff;
+    font-weight: 600;
 }
 
 /* 顶级菜单项（直接在侧栏内、不在子菜单中的独立项，如"控制台""插件管理"） */
 .admin-sidebar__body > .admin-menu-item {
-    padding: 12px 12px;
+    padding: 10px 12px;
     gap: 10px;
-    font-size: 14px;
+    font-size: 13.5px;
+    margin-bottom: 4px;
 }
 
 .admin-menu-item > i {
@@ -300,12 +332,16 @@ body.sidebar-pre-collapsed .admin-right {
     text-align: center;
     font-size: 14px;
     flex-shrink: 0;
-    color: #9ca3af;
+    color: #9a9eaa;
+    transition: color .15s ease;
 }
 
-.admin-menu-item:hover > i,
+.admin-menu-item:hover > i {
+    color: #e3e5ea;
+}
+
 .admin-menu-item.is-active > i {
-    color: inherit;
+    color: #ffffff;
 }
 
 /* ================================================
@@ -360,7 +396,7 @@ body.sidebar-pre-collapsed .admin-right {
 .admin-toolbar {
     padding: 0 20px;
     height: 64px;
-    border-radius: 0 16px 0 0;
+    border-radius: 0 5px 0 0;
     background: #ffffff;
     box-shadow: 0 1px 8px rgba(0, 0, 0, 0.05);
     display: flex;
@@ -882,8 +918,11 @@ body.sidebar-pre-collapsed .admin-right {
         width: 60px;
     }
 
+    .admin-sidebar.is-collapsed .admin-sidebar__brand-text {
+        display: none;
+    }
     .admin-sidebar.is-collapsed .admin-sidebar__site-name {
-        font-size: 0;
+        justify-content: center;
     }
 
     .admin-sidebar.is-collapsed .admin-menu-title,

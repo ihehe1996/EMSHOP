@@ -128,7 +128,12 @@ $emDisclaimerShow = (!defined('EM_DEMO_MODE') || !EM_DEMO_MODE) && !app(\App\Ser
         <!-- 左侧菜单 -->
         <aside class="admin-sidebar<?php if (!empty($_COOKIE['admin_sidebar_collapsed']) && $_COOKIE['admin_sidebar_collapsed'] === '1') { echo ' is-collapsed'; } ?>" id="adminSidebar">
             <div class="admin-sidebar__header">
-                <a href="<?= EM_ADMIN_PATH ?>/home" data-pjax="#adminContent" class="admin-sidebar__site-name"><?php echo htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8'); ?></a>
+                <a href="<?= EM_ADMIN_PATH ?>/home" data-pjax="#adminContent" class="admin-sidebar__site-name">
+                    <span class="admin-sidebar__brand-icon" aria-hidden="true"><i class="fa fa-cube"></i></span>
+                    <span class="admin-sidebar__brand-text">
+                        <strong><?php echo htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8'); ?></strong>
+                    </span>
+                </a>
             </div>
 
             <div class="admin-sidebar__body">
