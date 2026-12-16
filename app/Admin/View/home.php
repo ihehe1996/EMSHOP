@@ -265,23 +265,39 @@ $__officialAccount = app(\App\Service\LicenseService::class)->officialAccount();
 
     <?php if ($__licenseActivated): ?>
     <!-- 已激活：主授权域名（绿色） / 其它域名经主授权域名关联（琥珀色） -->
-    <div class="dash-attach-note">
-        <span class="dash-attach-note__icon">
-            <i class="fa <?= $__licenseHostMatched ? 'fa-check-circle' : 'fa-link' ?>"></i>
-        </span>
-        <span class="dash-attach-note__body">
-            <b><?= $__licenseHostMatched ? '当前域名已激活正版授权' : '当前域名已由主授权域名关联激活' ?></b>
-            <?php if ($__licenseMainHost !== ''): ?>
-            <small>主授权域名：<?= $esc($__licenseMainHost) ?></small>
-            <?php endif; ?>
-        </span>
-        <span class="dash-attach-note__tags">
+    <section class="dash-license <?= $__licenseHostMatched ? 'dash-license--matched' : 'dash-license--linked' ?>">
+        <div class="dash-license__status">
+            <span class="dash-license__icon">
+                <i class="fa <?= $__licenseHostMatched ? 'fa-check-circle' : 'fa-link' ?>"></i>
+            </span>
+            <div class="dash-license__summary">
+                <div class="dash-license__title">
+                    <?= $__licenseHostMatched ? '当前域名已激活正版授权' : '当前域名已由主授权域名关联激活' ?>
+                </div>
+                <div class="dash-license__sub">
+                    <?= $esc($siteName) ?> · <?= $__licenseHostMatched ? '授权已生效，全部功能可用' : '经主授权域名关联，授权已生效' ?>
+                </div>
+            </div>
+        </div>
+        <dl class="dash-license__meta">
+            <div class="dash-license__item">
+                <dt>授权状态</dt>
+                <dd><span class="dash-license__state">已激活</span></dd>
+            </div>
             <?php if ($__licenseLevel !== 'none' && $__licenseLevelLabel !== ''): ?>
-            <span class="dash-attach-note__level dash-level--<?= $esc($__licenseLevel) ?>"><?= $esc($__licenseLevelLabel) ?></span>
+            <div class="dash-license__item">
+                <dt>授权等级</dt>
+                <dd><span class="dash-license__level dash-level--<?= $esc($__licenseLevel) ?>"><?= $esc($__licenseLevelLabel) ?></span></dd>
+            </div>
             <?php endif; ?>
-            <span class="dash-attach-note__tag">已激活</span>
-        </span>
-    </div>
+            <?php if ($__licenseMainHost !== ''): ?>
+            <div class="dash-license__item dash-license__item--domain">
+                <dt>主授权域名</dt>
+                <dd title="<?= $esc($__licenseMainHost) ?>"><?= $esc($__licenseMainHost) ?></dd>
+            </div>
+            <?php endif; ?>
+        </dl>
+    </section>
     <?php endif; ?>
 
     <?php if (!$__licenseActivated): ?>
