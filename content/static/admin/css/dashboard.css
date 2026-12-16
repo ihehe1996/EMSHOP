@@ -302,7 +302,7 @@
     padding: 18px 20px 16px;
     background: #fff;
     border: 1px solid #e5e7eb;
-    border-radius: 14px;
+    border-radius: 5px;
     transition: all 0.2s ease;
     overflow: hidden;
     /* 默认阴影：白底场景下浮起感；紫色调统一全卡 */
@@ -610,55 +610,65 @@
 
 /* 公告 / 广告空态 */
 .dash-announce__empty {
-    padding: 36px 12px;
+    padding: 34px 12px;
     text-align: center;
     color: #9ca3af;
-    font-size: 13px;
+    font-size: 12.5px;
+    background: #fafbfc;
+    border: 1px dashed #e5e7eb;
+    border-radius: 4px;
 }
-.dash-announce__empty i { font-size: 24px; display: block; margin-bottom: 6px; color: #d1d5db; }
+.dash-announce__empty i { font-size: 22px; display: block; margin-bottom: 6px; color: #d1d5db; }
 /* 加载失败态：整块可点，点击重拉 admin_index_data */
-.dash-announce__empty--retry { cursor: pointer; transition: color 0.15s ease; }
-.dash-announce__empty--retry:hover { color: #6366f1; }
-.dash-announce__empty--retry i { transition: color 0.15s ease; }
-.dash-announce__empty--retry:hover i { color: #6366f1; }
+.dash-announce__empty--retry {
+    cursor: pointer;
+    color: #b45309;
+    background: #fffbeb;
+    border-color: #fde68a;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.dash-announce__empty--retry i { color: #d97706; }
+.dash-announce__empty--retry:hover { border-color: #f59e0b; background: #fef3c7; }
 
 /* 公告第一条：代理商联系方式 */
-.dash-announce__contact { cursor: default; }
+.dash-announce__contact {
+    cursor: default;
+    background: #f8f9fb;
+}
 .dash-contact-row {
-    display: flex; flex-wrap: wrap; gap: 8px;
-    padding: 2px 0;
+    display: flex; flex-wrap: wrap; gap: 6px;
 }
 .dash-contact-chip {
     display: inline-flex; align-items: center; gap: 5px;
-    padding: 4px 10px;
-    font-size: 12px; color: #374151;
-    background: #fff; border: 1px solid #e5e7eb; border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 12px; line-height: 1.5; color: #374151;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 4px;
     cursor: pointer; user-select: none;
-    transition: border-color .15s ease, box-shadow .15s ease;
+    transition: border-color .15s ease, background .15s ease, color .15s ease;
     text-decoration: none;
 }
-.dash-contact-chip:hover { border-color: #6366f1; box-shadow: 0 2px 6px rgba(99,102,241,.15); color: #374151; }
+.dash-contact-chip:hover { border-color: #c7d2fe; background: #eef2ff; color: #3730a3; }
 .dash-contact-chip b { font-weight: 600; color: #0f172a; letter-spacing: .2px; }
 .dash-contact-chip i { font-size: 13px; }
 .dash-contact-chip--link { color: #229ed9; }
 .dash-contact-chip--link:hover { color: #1a7db3; }
 
 /* ---------- 公告 / 广告加载骨架 ---------- */
-@keyframes dash-skeleton-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes dash-skeleton-pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
 .dash-skeleton__item {
-    display: flex; align-items: center; gap: 12px;
-    padding: 12px 8px;
-    border-bottom: 1px dashed #f3f4f6;
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px;
+    border: 1px solid #f0f2f5;
+    border-radius: 4px;
     animation: dash-skeleton-pulse 1.2s ease-in-out infinite;
 }
-.dash-skeleton__item:last-child { border-bottom: none; }
 .dash-skeleton__tag {
-    width: 42px; height: 20px; border-radius: 999px;
-    background: #eef2ff; flex-shrink: 0;
+    width: 40px; height: 18px; border-radius: 3px;
+    background: #e9ecf2; flex-shrink: 0;
 }
 .dash-skeleton__line {
-    flex: 1; height: 14px; border-radius: 4px;
-    background: linear-gradient(90deg, #f3f4f6 0%, #e5e7eb 50%, #f3f4f6 100%);
+    flex: 1; height: 12px; border-radius: 3px;
+    background: #f1f3f6;
 }
 
 /* ============================================================
@@ -1209,10 +1219,12 @@
 .dash-card__more i { font-size: 10px; }
 .dash-card__legend {
     display: flex; gap: 16px;
+    flex-shrink: 0;
 }
 .dash-legend {
     display: inline-flex; align-items: center; gap: 6px;
     font-size: 12px; color: #6b7280;
+    white-space: nowrap;
 }
 .dash-legend i {
     width: 8px; height: 8px; border-radius: 50%; display: inline-block;
@@ -1230,74 +1242,173 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* 销售趋势顶部日期筛选条 */
+/* ---------- 销售趋势 / 系统信息面板 ---------- */
+.dash-card.dash-panel {
+    padding: 0;
+    border-color: #e4e7ec;
+    border-radius: 5px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+}
+.dash-card.dash-panel:hover { box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); }
+.dash-panel__header {
+    margin: 0;
+    padding: 14px 18px;
+    background: #fcfcfd;
+    border-bottom: 1px solid #f0f2f5;
+}
+.dash-panel__heading {
+    display: flex; align-items: center; gap: 11px;
+    min-width: 0;
+}
+.dash-panel__icon {
+    width: 34px; height: 34px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 4px;
+    font-size: 15px;
+    border: 1px solid transparent;
+}
+.dash-panel__icon--trend { background: #eef2ff; color: #4f46e5; border-color: #e0e7ff; }
+.dash-panel__icon--sys   { background: #ecfdf5; color: #059669; border-color: #d1fae5; }
+.dash-panel__titles { min-width: 0; }
+.dash-panel .dash-card__title { font-size: 14.5px; line-height: 1.4; }
+.dash-panel .dash-card__subtitle { margin-top: 2px; line-height: 1.4; }
+
+/* 销售趋势顶部日期筛选条：分段控件 */
+.dash-trend-toolbar {
+    padding: 10px 16px;
+    border-bottom: 1px solid #f0f2f5;
+    overflow-x: auto;
+}
 .dash-trend-filter {
-    display: flex; flex-wrap: wrap; gap: 4px;
-    padding: 8px 0 14px;
-    border-bottom: 1px solid #f3f4f6;
-    margin-bottom: 12px;
+    display: inline-flex; align-items: center; gap: 2px;
+    padding: 3px;
+    background: #f3f4f6;
+    border-radius: 5px;
+    white-space: nowrap;
 }
 .dash-trend-filter__item {
     padding: 5px 12px;
-    border-radius: 6px;
+    border-radius: 4px;
     font-size: 12.5px; color: #6b7280;
     cursor: pointer; user-select: none;
     transition: background 0.15s ease, color 0.15s ease;
 }
-.dash-trend-filter__item:hover { background: #f5f7fa; color: #374151; }
+.dash-trend-filter__item:hover { background: #e9ebf0; color: #374151; }
 .dash-trend-filter__item.is-active {
-    background: #eef2ff; color: #4e6ef2; font-weight: 500;
+    background: #fff;
+    color: #4f46e5;
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.dash-trend-body {
+    padding: 10px 14px 14px;
 }
 
-/* ---------- 官方公告 ---------- */
-.dash-announce__list { display: flex; flex-direction: column; }
-.dash-announce__item {
-    display: flex; align-items: center; gap: 12px;
-    padding: 12px 8px;
-    border-bottom: 1px dashed #f3f4f6;
-    text-decoration: none;
-    transition: background 0.15s ease;
-    border-radius: 6px;
+/* ---------- 官方公告 / 推荐活动 ---------- */
+.dash-card.dash-announce {
+    padding: 0;
+    border-color: #e4e7ec;
+    border-radius: 5px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
 }
-.dash-announce__item:last-child { border-bottom: none; }
-.dash-announce__item:hover { background: #fafbfc; }
+.dash-card.dash-announce:hover { box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); }
+
+.dash-announce .dash-card__header.dash-feed__header {
+    margin: 0;
+    padding: 14px 18px;
+    background: #fcfcfd;
+    border-bottom: 1px solid #f0f2f5;
+}
+.dash-feed__heading {
+    display: flex; align-items: center; gap: 11px;
+    min-width: 0;
+}
+.dash-feed__icon {
+    width: 34px; height: 34px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 4px;
+    font-size: 15px;
+    border: 1px solid transparent;
+}
+.dash-feed__icon--notice { background: #eef2ff; color: #4f46e5; border-color: #e0e7ff; }
+.dash-feed__icon--promo  { background: #fdf2f8; color: #db2777; border-color: #fce7f3; }
+.dash-feed__titles { min-width: 0; }
+.dash-announce .dash-card__title { font-size: 14.5px; line-height: 1.4; }
+.dash-announce .dash-card__subtitle { margin-top: 2px; line-height: 1.4; }
+.dash-feed__count {
+    flex-shrink: 0;
+    padding: 3px 9px;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    background: #fff;
+    color: #6b7280;
+    font-size: 11px; font-weight: 500; line-height: 1.5;
+    white-space: nowrap;
+}
+.dash-feed__count.is-error {
+    color: #dc2626;
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+
+.dash-announce__list {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 14px 16px 16px;
+}
+.dash-announce__item {
+    position: relative;
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 11px 12px;
+    background: #fff;
+    border: 1px solid #eef0f4;
+    border-radius: 4px;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+a.dash-announce__item:hover {
+    background: #f8fafc;
+    border-color: #dfe3ea;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
 .dash-announce__tag {
     flex-shrink: 0;
-    padding: 3px 10px; border-radius: 999px;
-    font-size: 11px; font-weight: 600;
+    margin-top: 1px;
+    padding: 2px 8px; border-radius: 3px;
+    font-size: 11px; font-weight: 600; line-height: 1.6;
     letter-spacing: 0.3px;
+    white-space: nowrap;
 }
 .dash-announce__body { flex: 1; min-width: 0; }
-.dash-announce__title {
-    font-size: 13.5px; font-weight: 500; color: #111827;
-    white-space: normal; word-break: break-word;
-    line-height: 1.5;
-}
-.dash-announce__date {
-    font-size: 11px; color: #9ca3af;
-    margin-top: 3px;
-}
-.dash-announce__date i { margin-right: 4px; }
 .dash-announce__arrow {
-    color: #cbd5e1; font-size: 13px;
     flex-shrink: 0;
+    align-self: center;
+    width: 22px; height: 22px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 4px;
+    background: #f5f6f8;
+    color: #9ca3af;
+    font-size: 13px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.dash-announce__item:hover .dash-announce__arrow {
+    background: #eef2ff;
+    color: #4f46e5;
 }
 
 /* ---------- 公告 / 广告位的富文本正文（content 来自官方接口，按 HTML 注入） ---------- */
-/* 有正文时整条改顶部对齐，标签与箭头都贴第一行，否则多行正文会把它们挤到垂直居中 */
-.dash-announce__item--rich { align-items: flex-start; }
 .dash-announce__desc {
-    margin-top: 4px;
-    font-size: 12.5px; line-height: 1.6;
+    font-size: 12.5px; line-height: 1.65; color: #374151;
     white-space: normal; word-break: break-word;
 }
 .dash-announce__desc p { margin: 0 0 6px; }
 .dash-announce__desc p:last-child { margin-bottom: 0; }
-.dash-announce__desc img { max-width: 100%; height: auto; border-radius: 6px; }
+.dash-announce__desc img { max-width: 100%; height: auto; border-radius: 4px; }
 .dash-announce__desc ul,
 .dash-announce__desc ol { margin: 6px 0; padding-left: 18px; }
-.dash-announce__desc a { color: #6366f1; }
-.dash-announce__desc strong { color: #374151; }
+.dash-announce__desc a { color: #4f46e5; }
+.dash-announce__desc strong { color: #1f2937; }
 
 /* ---------- Chart 容器 ---------- */
 .dash-chart { width: 100%; }
@@ -1406,19 +1517,32 @@
 .dash-user__time { font-size: 11px; color: #9ca3af; flex-shrink: 0; }
 
 /* ---------- 系统信息 ---------- */
-.dash-sys { display: flex; flex-direction: column; }
-.dash-sys__row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 9px 0;
-    font-size: 13px;
-    border-bottom: 1px dashed #f3f4f6;
+.dash-panel--sys { display: flex; flex-direction: column; }
+.dash-sys {
+    flex: 1 1 auto;
+    display: flex; flex-direction: column; gap: 6px;
+    justify-content: space-between;
+    padding: 14px 16px 16px;
 }
-.dash-sys__row:last-child { border-bottom: none; }
-.dash-sys__label { color: #6b7280; }
+.dash-sys__item {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 8px 12px;
+    background: #fafbfc;
+    border: 1px solid #eef0f4;
+    border-radius: 4px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.dash-sys__item:hover { background: #fff; border-color: #dfe3ea; }
+.dash-sys__label {
+    flex-shrink: 0;
+    font-size: 12.5px; color: #6b7280;
+}
 .dash-sys__value {
-    color: #111827; font-weight: 500;
+    min-width: 0;
+    color: #1f2937; font-weight: 600;
     font-family: 'JetBrains Mono', Consolas, Monaco, monospace;
     font-size: 12px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
 /* ---------- 应用更新弹窗（插件 / 模板） ---------- */

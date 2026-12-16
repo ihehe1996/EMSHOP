@@ -498,15 +498,17 @@ $__officialAccount = app(\App\Service\LicenseService::class)->officialAccount();
     <!-- ================================ 官方公告 / 广告推广 ================================ -->
     <section class="dash-row dash-row--promote">
         <div class="dash-card dash-announce">
-            <div class="dash-card__header">
-                <div>
-                    <div class="dash-card__title">
-                        <i class="fa fa-bullhorn" style="color:#6366f1;margin-right:6px;"></i>
-                        官方公告
+            <div class="dash-card__header dash-feed__header">
+                <div class="dash-feed__heading">
+                    <span class="dash-feed__icon dash-feed__icon--notice">
+                        <i class="fa fa-bullhorn"></i>
+                    </span>
+                    <div class="dash-feed__titles">
+                        <div class="dash-card__title">官方公告</div>
+                        <div class="dash-card__subtitle">来自 EMSHOP 官方的最新动态</div>
                     </div>
-                    <div class="dash-card__subtitle">来自 EMSHOP 官方的最新动态</div>
                 </div>
-                <a href="#" class="dash-card__more">查看全部 <i class="fa fa-arrow-right"></i></a>
+                <span class="dash-feed__count" id="dashNoticeCount">加载中</span>
             </div>
             <!-- 内容由 JS 异步注入；初始展示骨架占位 -->
             <div class="dash-announce__list" id="dashNoticeList">
@@ -517,14 +519,17 @@ $__officialAccount = app(\App\Service\LicenseService::class)->officialAccount();
         </div>
 
         <div class="dash-card dash-announce">
-            <div class="dash-card__header">
-                <div>
-                    <div class="dash-card__title">
-                        <i class="fa fa-gift" style="color:#ec4899;margin-right:6px;"></i>
-                        推荐 / 活动
+            <div class="dash-card__header dash-feed__header">
+                <div class="dash-feed__heading">
+                    <span class="dash-feed__icon dash-feed__icon--promo">
+                        <i class="fa fa-gift"></i>
+                    </span>
+                    <div class="dash-feed__titles">
+                        <div class="dash-card__title">推荐 / 活动</div>
+                        <div class="dash-card__subtitle">近期福利 · 精选合作</div>
                     </div>
-                    <div class="dash-card__subtitle">近期福利 · 精选合作</div>
                 </div>
+                <span class="dash-feed__count" id="dashAdCount">加载中</span>
             </div>
             <div class="dash-announce__list" id="dashAdList">
                 <div class="dash-skeleton__item"><div class="dash-skeleton__tag"></div><div class="dash-skeleton__line"></div></div>
@@ -537,11 +542,16 @@ $__officialAccount = app(\App\Service\LicenseService::class)->officialAccount();
     <!-- ================================ 销售趋势 + 系统信息（同一行） ================================ -->
     <section class="dash-row dash-row--trend-sys">
         <!-- 销售趋势：左侧大卡片，带日期范围筛选 -->
-        <div class="dash-card dash-card--trend">
-            <div class="dash-card__header">
-                <div>
-                    <div class="dash-card__title">销售趋势</div>
-                    <div class="dash-card__subtitle" id="dashTrendSubtitle">加载中...</div>
+        <div class="dash-card dash-card--trend dash-panel">
+            <div class="dash-card__header dash-panel__header">
+                <div class="dash-panel__heading">
+                    <span class="dash-panel__icon dash-panel__icon--trend">
+                        <i class="fa fa-line-chart"></i>
+                    </span>
+                    <div class="dash-panel__titles">
+                        <div class="dash-card__title">销售趋势</div>
+                        <div class="dash-card__subtitle" id="dashTrendSubtitle">加载中...</div>
+                    </div>
                 </div>
                 <div class="dash-card__legend">
                     <span class="dash-legend"><i style="background:#6366f1;"></i> 收入 (¥)</span>
@@ -549,34 +559,70 @@ $__officialAccount = app(\App\Service\LicenseService::class)->officialAccount();
                 </div>
             </div>
             <!-- 日期范围筛选（9 个预设，默认最近 7 天） -->
-            <div class="dash-trend-filter" id="dashTrendFilter">
-                <span class="dash-trend-filter__item" data-range="today">今日</span>
-                <span class="dash-trend-filter__item" data-range="yesterday">昨日</span>
-                <span class="dash-trend-filter__item" data-range="week">本周</span>
-                <span class="dash-trend-filter__item is-active" data-range="7d">最近 7 天</span>
-                <span class="dash-trend-filter__item" data-range="month">本月</span>
-                <span class="dash-trend-filter__item" data-range="30d">最近 30 天</span>
-                <span class="dash-trend-filter__item" data-range="6m">最近半年</span>
-                <span class="dash-trend-filter__item" data-range="year">本年</span>
-                <span class="dash-trend-filter__item" data-range="12m">最近 1 年</span>
+            <div class="dash-trend-toolbar">
+                <div class="dash-trend-filter" id="dashTrendFilter">
+                    <span class="dash-trend-filter__item" data-range="today">今日</span>
+                    <span class="dash-trend-filter__item" data-range="yesterday">昨日</span>
+                    <span class="dash-trend-filter__item" data-range="week">本周</span>
+                    <span class="dash-trend-filter__item is-active" data-range="7d">最近 7 天</span>
+                    <span class="dash-trend-filter__item" data-range="month">本月</span>
+                    <span class="dash-trend-filter__item" data-range="30d">最近 30 天</span>
+                    <span class="dash-trend-filter__item" data-range="6m">最近半年</span>
+                    <span class="dash-trend-filter__item" data-range="year">本年</span>
+                    <span class="dash-trend-filter__item" data-range="12m">最近 1 年</span>
+                </div>
             </div>
-            <div id="dashChartTrend" class="dash-chart dash-chart--lg"></div>
+            <div class="dash-trend-body">
+                <div id="dashChartTrend" class="dash-chart dash-chart--lg"></div>
+            </div>
         </div>
 
         <!-- 系统信息：右侧窄卡片，和趋势平齐 -->
-        <div class="dash-card">
-            <div class="dash-card__header">
-                <div class="dash-card__title">系统信息</div>
+        <div class="dash-card dash-panel dash-panel--sys">
+            <div class="dash-card__header dash-panel__header">
+                <div class="dash-panel__heading">
+                    <span class="dash-panel__icon dash-panel__icon--sys">
+                        <i class="fa fa-desktop"></i>
+                    </span>
+                    <div class="dash-panel__titles">
+                        <div class="dash-card__title">系统信息</div>
+                        <div class="dash-card__subtitle">运行环境与扩展</div>
+                    </div>
+                </div>
             </div>
             <div class="dash-sys">
-                <div class="dash-sys__row"><span class="dash-sys__label">PHP 版本</span><span class="dash-sys__value"><?= $esc((string) $sysInfo['php']) ?></span></div>
-                <div class="dash-sys__row"><span class="dash-sys__label">数据库</span><span class="dash-sys__value"><?= $esc((string) $sysInfo['db']) ?></span></div>
-                <div class="dash-sys__row"><span class="dash-sys__label">Web 服务器</span><span class="dash-sys__value"><?= $esc((string) $sysInfo['server']) ?></span></div>
-                <div class="dash-sys__row"><span class="dash-sys__label">系统版本</span><span class="dash-sys__value">EMSHOP <?= $esc((string) $sysInfo['version']) ?></span></div>
-                <div class="dash-sys__row"><span class="dash-sys__label">时区</span><span class="dash-sys__value"><?= $esc((string) $sysInfo['timezone']) ?></span></div>
-                <div class="dash-sys__row"><span class="dash-sys__label">模板主题</span><span class="dash-sys__value"><?= (int) $sysInfo['template_count'] ?> 个</span></div>
-                <div class="dash-sys__row"><span class="dash-sys__label">主站插件</span><span class="dash-sys__value"><?= (int) $sysInfo['main_plugin_count'] ?> 个</span></div>
-                <div class="dash-sys__row"><span class="dash-sys__label">分站插件</span><span class="dash-sys__value"><?= (int) $sysInfo['merchant_plugin_count'] ?> 个</span></div>
+                <div class="dash-sys__item" title="<?= $esc((string) $sysInfo['php']) ?>">
+                    <span class="dash-sys__label">PHP 版本</span>
+                    <span class="dash-sys__value"><?= $esc((string) $sysInfo['php']) ?></span>
+                </div>
+                <div class="dash-sys__item" title="<?= $esc((string) $sysInfo['db']) ?>">
+                    <span class="dash-sys__label">数据库</span>
+                    <span class="dash-sys__value"><?= $esc((string) $sysInfo['db']) ?></span>
+                </div>
+                <div class="dash-sys__item" title="<?= $esc((string) $sysInfo['server']) ?>">
+                    <span class="dash-sys__label">Web 服务器</span>
+                    <span class="dash-sys__value"><?= $esc((string) $sysInfo['server']) ?></span>
+                </div>
+                <div class="dash-sys__item" title="<?= $esc((string) $sysInfo['version']) ?>">
+                    <span class="dash-sys__label">系统版本</span>
+                    <span class="dash-sys__value">EMSHOP <?= $esc((string) $sysInfo['version']) ?></span>
+                </div>
+                <div class="dash-sys__item" title="<?= $esc((string) $sysInfo['timezone']) ?>">
+                    <span class="dash-sys__label">时区</span>
+                    <span class="dash-sys__value"><?= $esc((string) $sysInfo['timezone']) ?></span>
+                </div>
+                <div class="dash-sys__item">
+                    <span class="dash-sys__label">模板主题</span>
+                    <span class="dash-sys__value"><?= (int) $sysInfo['template_count'] ?> 个</span>
+                </div>
+                <div class="dash-sys__item">
+                    <span class="dash-sys__label">主站插件</span>
+                    <span class="dash-sys__value"><?= (int) $sysInfo['main_plugin_count'] ?> 个</span>
+                </div>
+                <div class="dash-sys__item">
+                    <span class="dash-sys__label">分站插件</span>
+                    <span class="dash-sys__value"><?= (int) $sysInfo['merchant_plugin_count'] ?> 个</span>
+                </div>
             </div>
         </div>
     </section>
@@ -701,12 +747,18 @@ $(function () {
             return '<div class="' + cls + '">' + inner + '</div>';
         }
         return '<a href="' + escapeHtml(url) + '"' + (external ? ' target="_blank"' : '') + ' class="' + cls + '">' +
-               inner + '<i class="fa fa-angle-right dash-announce__arrow"></i></a>';
+               inner + '<span class="dash-announce__arrow"><i class="fa fa-angle-right"></i></span></a>';
+    }
+    function setFeedCount(sel, text, error) {
+        var $c = $(sel);
+        $c.text(text);
+        $c.toggleClass('is-error', !!error);
     }
     function renderNoticeList(data) {
         var $list = $('#dashNoticeList');
         if (dashDataFailed(data)) {
             $list.html(dashRetryHtml());
+            setFeedCount('#dashNoticeCount', '加载失败', true);
             return;
         }
         var html = '';
@@ -746,6 +798,7 @@ $(function () {
 
         // 键名跟服务端接口一致：announcements / ad_slots（别再写成老接口的 notice / ad）
         var notices = data.announcements || [];
+        var total = notices.length + (hasContact ? 1 : 0);
         if (!hasContact && notices.length === 0) {
             html = '<div class="dash-announce__empty"><i class="fa fa-inbox"></i> 暂无公告</div>';
         } else {
@@ -754,16 +807,19 @@ $(function () {
             });
         }
         $list.html(html);
+        setFeedCount('#dashNoticeCount', total + ' 条', false);
     }
     function renderAdList(data) {
         var $list = $('#dashAdList');
         if (dashDataFailed(data)) {
             $list.html(dashRetryHtml());
+            setFeedCount('#dashAdCount', '加载失败', true);
             return;
         }
         var ads = data.ad_slots || [];
         if (!ads.length) {
             $list.html('<div class="dash-announce__empty"><i class="fa fa-inbox"></i> 暂无推广</div>');
+            setFeedCount('#dashAdCount', '0 条', false);
             return;
         }
         var html = '';
@@ -772,6 +828,7 @@ $(function () {
             html += renderFeedItem(a, '推广', '#6366f1');
         });
         $list.html(html);
+        setFeedCount('#dashAdCount', ads.length + ' 条', false);
     }
     function renderVersion(data) {
         var $label = $('#dashVersionLabel');
@@ -803,6 +860,8 @@ $(function () {
         renderVersionError();
         $('#dashNoticeList').html(dashRetryHtml());
         $('#dashAdList').html(dashRetryHtml());
+        setFeedCount('#dashNoticeCount', '加载失败', true);
+        setFeedCount('#dashAdCount', '加载失败', true);
     }
     // ------------------------------------------------------------------
     // 应用更新弹窗（插件 / 模板）
@@ -2007,13 +2066,14 @@ $(function () {
         var baseOption = {
             tooltip: {
                 trigger: 'axis',
-                backgroundColor: 'rgba(17, 24, 39, 0.95)',
+                backgroundColor: '#1f2937',
                 borderWidth: 0,
                 textStyle: { color: '#fff', fontSize: 12 },
                 padding: [8, 12],
-                axisPointer: { type: 'cross', lineStyle: { color: '#c7d2fe' } }
+                extraCssText: 'border-radius:4px;box-shadow:0 4px 12px rgba(15,23,42,0.18);',
+                axisPointer: { type: 'cross', lineStyle: { color: '#cbd5e1', type: 'dashed' } }
             },
-            grid: { left: '3%', right: '3%', top: 24, bottom: 28, containLabel: true },
+            grid: { left: '3%', right: '3%', top: 32, bottom: 24, containLabel: true },
             xAxis: {
                 type: 'category', data: [],
                 axisLine: { lineStyle: { color: '#e5e7eb' } },
@@ -2023,7 +2083,7 @@ $(function () {
             yAxis: [
                 { type: 'value', name: '收入 (¥)', nameTextStyle: { color: '#9ca3af', fontSize: 11 },
                   axisLine: { show: false }, axisTick: { show: false },
-                  splitLine: { lineStyle: { color: '#f3f4f6' } },
+                  splitLine: { lineStyle: { color: '#f1f3f6', type: 'dashed' } },
                   axisLabel: { color: '#9ca3af', fontSize: 11 } },
                 { type: 'value', name: '订单数', nameTextStyle: { color: '#9ca3af', fontSize: 11 },
                   axisLine: { show: false }, axisTick: { show: false },
@@ -2032,21 +2092,10 @@ $(function () {
             ],
             series: [
                 { name: '收入', type: 'line', smooth: true, symbol: 'circle', symbolSize: 6,
-                  itemStyle: { color: '#6366f1' }, lineStyle: { width: 2.5 },
-                  areaStyle: {
-                      color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                          { offset: 0, color: 'rgba(99,102,241,0.22)' },
-                          { offset: 1, color: 'rgba(99,102,241,0.02)' }
-                      ])
-                  }, data: [] },
-                { name: '订单数', type: 'bar', yAxisIndex: 1, barWidth: 16,
-                  itemStyle: {
-                      color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                          { offset: 0, color: '#34d399' },
-                          { offset: 1, color: '#10b981' }
-                      ]),
-                      borderRadius: [6, 6, 0, 0]
-                  }, data: [] }
+                  itemStyle: { color: '#6366f1' }, lineStyle: { width: 2 },
+                  areaStyle: { color: 'rgba(99,102,241,0.08)' }, data: [] },
+                { name: '订单数', type: 'bar', yAxisIndex: 1, barWidth: 14,
+                  itemStyle: { color: '#10b981', borderRadius: [3, 3, 0, 0] }, data: [] }
             ]
         };
         chartTrend.setOption(baseOption);
