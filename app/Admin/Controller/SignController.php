@@ -61,6 +61,7 @@ final class SignController extends AbstractAdminController
 
         $this->render('sign', [
             'siteName'  => (string) $this->config->get('sitename', 'EMSHOP'),
+            'siteLogo'  => trim((string) $this->config->get('site_logo', '')),
             'csrfToken' => $this->csrf->token(),
             'error'     => $error,
             'account'   => (string) $this->input->post('account', ''),

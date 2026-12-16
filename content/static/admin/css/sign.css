@@ -1,213 +1,617 @@
-/* 后台登录页：素色中性调，不用渐变。
- * 质感靠三件事：留白、发丝边线、克制的层次阴影；全局只有一个墨色主色。
- */
+/* ============================================================
+   后台登录页
+   左右分栏：左侧深色品牌面 + 右侧浅色表单区
+   主色沿用后台的靛蓝 #4f46e5 / #6366f1
+   ============================================================ */
 
-body {
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body.sign-body {
     margin: 0;
+    padding: 0;
+    min-height: 100%;
+}
+
+body.sign-body {
     font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background: #f4f3ef;
-    color: #17181c;
+    background: #eef2f7;
+    color: #111827;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
 }
 
 .sign-page {
+    position: relative;
     min-height: 100vh;
-    display: grid;
-    grid-template-columns: 1.1fr 0.9fr;
-}
-
-.sign-cover,
-.sign-panel {
+    min-height: 100dvh;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 48px;
+    padding: 28px;
+    overflow: hidden;
+    background: #eef2f7;
 }
 
-.sign-cover__inner {
-    width: min(520px, 100%);
-}
-
-.sign-cover__tag {
-    display: inline-flex;
-    align-items: center;
-    padding: 7px 14px;
+.sign-shell {
+    position: relative;
+    z-index: 1;
+    width: min(1060px, 100%);
+    min-height: 650px;
+    display: grid;
+    grid-template-columns: 1.06fr .94fr;
     border-radius: 5px;
+    overflow: hidden;
     background: #fff;
-    border: 1px solid #e3e0d8;
-    color: #57554f;
-    font-size: 12px;
-    letter-spacing: .08em;
+    box-shadow:
+        0 1px 2px rgba(15, 23, 42, .04),
+        0 30px 70px -30px rgba(15, 23, 42, .32);
+    animation: sign-rise .5s cubic-bezier(.22, .8, .3, 1) both;
 }
 
-.sign-cover h1 {
-    margin: 22px 0 14px;
-    font-size: 46px;
-    line-height: 1.18;
-    font-weight: 600;
-    letter-spacing: -.02em;
-    color: #17181c;
+@keyframes sign-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
 }
 
-.sign-cover p {
-    font-size: 15px;
-    line-height: 1.9;
-    color: #6f6d66;
+/* ============================================================
+   左侧品牌面
+   ============================================================ */
+.sign-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 40px 44px;
+    color: #fff;
+    background: #151b38;
+    overflow: hidden;
+    isolation: isolate;
 }
 
-.sign-card {
-    width: min(460px, 100%);
-    padding: 40px;
-    border-radius: 5px;
-    background: #fff;
-    border: 1px solid #e5e2da;
-    /* 一层贴地细影 + 一层压得很低的扩散影，卡片的“浮”到这里就够，别再加光晕 */
-    box-shadow: 0 1px 2px rgba(23, 24, 28, .04),
-                0 24px 48px -32px rgba(23, 24, 28, .28);
+
+.sign-hero__top,
+.sign-hero__main,
+.sign-hero__bottom {
+    position: relative;
+    z-index: 1;
 }
 
 .sign-brand {
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: .18em;
-    color: #8a877f;
-    margin-bottom: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
 }
-
-.sign-card h2 {
-    margin: 0;
-    font-size: 28px;
-    font-weight: 600;
-    letter-spacing: -.01em;
+.sign-brand__logo {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 4px;
+    border-radius: 5px;
+    background: #fff;
+    box-shadow: 0 8px 20px -10px rgba(0, 0, 0, .45);
 }
-
-.sign-subtitle {
-    margin: 10px 0 30px;
-    color: #6f6d66;
-    font-size: 14px;
-}
-
-.sign-label {
+.sign-brand__logo img {
     display: block;
-    margin-bottom: 8px;
-    color: #3c3b37;
-    font-size: 13px;
-    font-weight: 500;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.sign-brand__text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    line-height: 1.3;
+}
+.sign-brand__text strong {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
     letter-spacing: .02em;
 }
+.sign-brand__text small {
+    font-size: 11px;
+    color: rgba(226, 232, 240, .62);
+    letter-spacing: .14em;
+}
 
-.sign-card .layui-input {
-    height: 48px;
-    border-radius: 5px;
-    border: 1px solid #e0ddd5;
-    background: #fcfbf8;
-    padding: 0 16px;
+.sign-hero__main {
+    padding: 28px 0;
+}
+
+.sign-hero__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, .07);
+    border: 1px solid rgba(255, 255, 255, .12);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .16em;
+    color: #c7d2fe;
+}
+.sign-hero__badge i {
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: #818cf8;
+    box-shadow: 0 0 0 4px rgba(129, 140, 248, .18);
+}
+
+.sign-hero h1 {
+    margin: 20px 0 14px;
+    font-size: 40px;
+    line-height: 1.22;
+    font-weight: 650;
+    letter-spacing: -.01em;
+    color: #fff;
+}
+.sign-hero__lead {
+    margin: 0;
+    max-width: 420px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: rgba(226, 232, 240, .7);
+}
+
+.sign-hero__art {
+    position: absolute;
+    right: -28px;
+    bottom: 158px;
+    width: 255px;
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+}
+.sign-hero__features {
+    list-style: none;
+    margin: 32px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.sign-hero__features li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.sign-hero__icon {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, .07);
+    border: 1px solid rgba(255, 255, 255, .1);
+    color: #a5b4fc;
+}
+.sign-hero__feature-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    line-height: 1.4;
+}
+.sign-hero__feature-text strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: #f8fafc;
+}
+.sign-hero__feature-text small {
+    font-size: 12px;
+    color: rgba(203, 213, 225, .62);
+}
+
+.sign-hero__bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: rgba(203, 213, 225, .55);
+}
+.sign-hero__secure {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: rgba(203, 213, 225, .7);
+}
+
+/* ============================================================
+   右侧表单区
+   ============================================================ */
+.sign-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 40px 44px;
+    background: #fff;
+}
+
+.sign-mobile-brand {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    align-self: flex-start;
     font-size: 15px;
-    color: #17181c;
+    color: #111827;
+}
+.sign-mobile-brand__logo {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    padding: 3px;
+    border-radius: 4px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    object-fit: contain;
+    box-sizing: border-box;
+}
+
+.sign-card {
+    width: min(380px, 100%);
+}
+
+.sign-card__head {
+    margin-bottom: 26px;
+}
+.sign-card__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    color: #4f46e5;
+}
+.sign-card__eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: #4f46e5;
+}
+.sign-card h2 {
+    margin: 0;
+    font-size: 27px;
+    line-height: 1.3;
+    font-weight: 650;
+    letter-spacing: -.01em;
+    color: #0f172a;
+}
+.sign-card__head p {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: #64748b;
+}
+
+.sign-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 18px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 13px;
+    line-height: 1.55;
+}
+.sign-error svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.sign-field {
+    margin-bottom: 18px;
+}
+.sign-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 7px;
+}
+.sign-label-row .sign-label {
+    margin-bottom: 0;
+}
+.sign-label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #334155;
+}
+.sign-caps {
+    padding: 1px 6px;
+    border: 1px solid #fde68a;
+    border-radius: 3px;
+    background: #fffbeb;
+    color: #b45309;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.sign-input-wrap {
+    position: relative;
+}
+.sign-input-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    pointer-events: none;
+    transition: color .2s;
+}
+.sign-input {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px 0 42px;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    background: #f8fafc;
+    font-family: inherit;
+    font-size: 14px;
+    color: #0f172a;
+    outline: none;
     transition: border-color .2s, background .2s, box-shadow .2s;
 }
-
-.sign-card .layui-input::placeholder {
-    color: #a8a49c;
+.sign-input-wrap--action .sign-input {
+    padding-right: 44px;
 }
-
-.sign-card .layui-input:hover {
-    border-color: #cfcbc2;
+.sign-input::placeholder {
+    color: #94a3b8;
 }
-
-.sign-card .layui-input:focus {
-    border-color: #17181c !important;
+.sign-input:hover {
+    border-color: #cbd5e1;
+}
+.sign-input:focus {
+    border-color: #6366f1;
     background: #fff;
-    box-shadow: 0 0 0 3px rgba(23, 24, 28, .06) !important;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, .12);
+}
+.sign-input-wrap:focus-within .sign-input-icon {
+    color: #4f46e5;
+}
+/* 浏览器自动填充时保持外观一致 */
+.sign-input:-webkit-autofill,
+.sign-input:-webkit-autofill:hover,
+.sign-input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #0f172a;
+    -webkit-box-shadow: 0 0 0 1000px #f8fafc inset;
+    transition: background-color 9999s ease-out;
+}
+
+.sign-eye {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: color .15s, background .15s;
+}
+.sign-eye:hover {
+    color: #475569;
+    background: #eef2f7;
+}
+.sign-eye .sign-eye__on {
+    display: none;
+}
+.sign-eye.is-visible .sign-eye__off {
+    display: none;
+}
+.sign-eye.is-visible .sign-eye__on {
+    display: block;
 }
 
 .sign-options {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 6px 0 28px;
+    margin: 2px 0 22px;
+}
+.sign-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-size: 13px;
-    color: #6f6d66;
+    color: #64748b;
+    cursor: pointer;
+    user-select: none;
 }
-
-/* 「记住登录」勾选框跟主色统一成墨色，否则会露出后台全局的靛蓝 */
-.sign-card .layui-form-checkbox[lay-skin=primary] {
-    color: #6f6d66;
+.sign-check input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
 }
-
-.sign-card .layui-form-checkbox[lay-skin=primary]:hover > i {
-    border-color: #17181c;
+.sign-check__box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 4px;
+    background: #fff;
+    color: transparent;
+    transition: border-color .15s, background .15s, color .15s, box-shadow .15s;
 }
-
-.sign-card .layui-form-checked[lay-skin=primary] > i {
-    border-color: #17181c !important;
-    background-color: #17181c;
+.sign-check:hover .sign-check__box {
+    border-color: #818cf8;
 }
-
-.sign-link {
-    color: #17181c;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-color: #c9c5bc;
+.sign-check input:focus-visible + .sign-check__box {
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, .18);
 }
-
-.sign-link:hover {
-    text-decoration-color: #17181c;
+.sign-check input:checked + .sign-check__box {
+    border-color: #4f46e5;
+    background: #4f46e5;
+    color: #fff;
 }
 
 .sign-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
     height: 48px;
-    border-radius: 5px;
-    background: #17181c;
+    padding: 0 18px;
+    border: none;
+    border-radius: 4px;
+    background: #4f46e5;
     color: #fff;
+    font-family: inherit;
     font-size: 15px;
     font-weight: 600;
     letter-spacing: .04em;
-    box-shadow: 0 1px 2px rgba(23, 24, 28, .2),
-                0 10px 24px -16px rgba(23, 24, 28, .55);
+    cursor: pointer;
+    box-shadow: 0 10px 22px -12px rgba(79, 70, 229, .85);
+    transition: transform .15s, box-shadow .2s, filter .2s, opacity .2s;
 }
-
 .sign-submit:hover {
-    background: #26282e;
-    color: #fff;
-    filter: none;
-    transform: none;
-    box-shadow: 0 2px 4px rgba(23, 24, 28, .2),
-                0 14px 28px -16px rgba(23, 24, 28, .5);
+    background: #4338ca;
+    transform: translateY(-1px);
+    box-shadow: 0 14px 26px -12px rgba(79, 70, 229, .9);
 }
-
 .sign-submit:active {
-    background: #0e0f12;
-    filter: none;
+    background: #3730a3;
+    transform: translateY(0);
+}
+.sign-submit:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, .25), 0 10px 22px -12px rgba(79, 70, 229, .85);
+}
+.sign-submit:disabled {
+    cursor: not-allowed;
+    opacity: .75;
     transform: none;
 }
-
-.sign-error {
-    margin: 0 0 18px;
-    padding: 10px 12px;
-    border-radius: 5px;
-    background: #fbf5f4;
-    border: 1px solid #eddad7;
-    color: #a3342a;
-    font-size: 13px;
-    line-height: 1.6;
+.sign-submit__spinner {
+    display: none;
+    animation: sign-spin .8s linear infinite;
+}
+.sign-submit.is-loading .sign-submit__spinner {
+    display: block;
+}
+@keyframes sign-spin {
+    to { transform: rotate(360deg); }
 }
 
-@media (max-width: 960px) {
-    .sign-page {
-        grid-template-columns: 1fr;
-    }
+.sign-card__hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #f1f5f9;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #94a3b8;
+}
+.sign-card__hint svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+}
 
-    .sign-cover {
+.sign-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: #64748b;
+    text-decoration: none;
+    transition: color .15s;
+}
+.sign-home:hover {
+    color: #4f46e5;
+}
+
+/* ============================================================
+   响应式
+   ============================================================ */
+@media (max-width: 900px) {
+    .sign-page {
+        padding: 18px;
+        align-items: flex-start;
+    }
+    .sign-shell {
+        grid-template-columns: 1fr;
+        min-height: 0;
+        width: min(460px, 100%);
+        margin: auto 0;
+    }
+    .sign-hero {
         display: none;
     }
-
     .sign-panel {
-        padding: 24px;
+        padding: 34px 30px 28px;
+        gap: 20px;
     }
-
+    .sign-mobile-brand {
+        display: flex;
+    }
     .sign-card {
-        padding: 28px 22px;
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .sign-page {
+        padding: 0;
+        background: #fff;
+    }
+    .sign-shell {
+        width: 100%;
+        border-radius: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        box-shadow: none;
+        align-content: center;
+    }
+    .sign-panel {
+        padding: 28px 22px 24px;
+    }
+    .sign-card h2 {
+        font-size: 24px;
+    }
+    .sign-home {
+        margin-top: 4px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sign-shell,
+    .sign-submit,
+    .sign-submit__spinner {
+        animation: none !important;
+        transition: none !important;
     }
 }

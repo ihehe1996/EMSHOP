@@ -163,7 +163,7 @@ include __DIR__ . '/header.php';
     padding: 12px 14px;
     background: #fff7ed;
     border: 1px solid #fed7aa;
-    border-radius: 8px;
+    border-radius: 4px;
     color: #78350f;
 }
 .log-exposed__alert-icon {
@@ -203,7 +203,7 @@ include __DIR__ . '/header.php';
     gap: 5px;
     padding: 2px 8px;
     background: #eef2ff;
-    border-radius: 999px;
+    border-radius: 4px;
     color: #4f46e5;
     font-weight: 500;
 }
@@ -219,7 +219,7 @@ include __DIR__ . '/header.php';
     flex-direction: column;
     background: #0f172a;
     border: 1px solid #1e293b;
-    border-radius: 8px;
+    border-radius: 4px;
     overflow: hidden;
 }
 .log-exposed__code-bar {
