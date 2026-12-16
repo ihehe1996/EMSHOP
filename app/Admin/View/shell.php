@@ -136,6 +136,18 @@ $emDisclaimerShow = (!defined('EM_DEMO_MODE') || !EM_DEMO_MODE) && !app(\App\Ser
                 </a>
             </div>
 
+            <!-- 菜单搜索：按菜单名 / 分组名实时过滤侧栏菜单 -->
+            <div class="admin-sidebar__search">
+                <i class="fa fa-search admin-sidebar__search-icon" aria-hidden="true"></i>
+                <input type="text" id="adminMenuSearchInput" class="admin-sidebar__search-input"
+                       placeholder="<?= t('搜索菜单…'); ?>" autocomplete="off" spellcheck="false"
+                       aria-label="<?= t('搜索菜单'); ?>">
+                <button type="button" class="admin-sidebar__search-clear" id="adminMenuSearchClear"
+                        title="<?= t('清除搜索'); ?>" aria-label="<?= t('清除搜索'); ?>">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+
             <div class="admin-sidebar__body">
                 <!-- 菜单分组标题：控制台 -->
                 <div class="admin-menu-title"><?= t('Dashboard'); ?></div>
@@ -273,6 +285,11 @@ $emDisclaimerShow = (!defined('EM_DEMO_MODE') || !EM_DEMO_MODE) && !app(\App\Ser
                     <i class="fa fa-shopping-basket"></i>
                     <span><?= t('应用商店'); ?></span>
                 </a>
+
+                <div class="admin-menu-search-empty" id="adminMenuSearchEmpty">
+                    <i class="fa fa-search"></i>
+                    <span><?= t('未找到匹配的菜单'); ?></span>
+                </div>
 
             </div>
         </aside>

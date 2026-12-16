@@ -120,6 +120,174 @@
     }
 
     /**
+     * 侧栏菜单搜索
+     * 保存搜索前的分组展开状态，清除搜索后原样恢复；
+     * 分组标题命中时展开该组全部子项，子项命中时只保留命中项并强制展开所在分组。
+     */
+    var __menuSearchSaved = null;
+
+    function restoreMenuSearchState() {
+        $('.admin-sidebar__body .is-search-hidden').removeClass('is-search-hidden');
+        $('#adminMenuSearchEmpty').removeClass('is-visible');
+        if (!__menuSearchSaved) {
+            return;
+        }
+        var saved = __menuSearchSaved;
+        __menuSearchSaved = null;
+        saved.forEach(function (s) {
+            if (s.open) {
+                s.header.addClass('is-open');
+                s.body.addClass('is-open').css('display', 'block');
+            } else {
+                s.header.removeClass('is-open');
+                s.body.removeClass('is-open').css('display', 'none');
+            }
+        });
+    }
+
+    function resetMenuSearch() {
+        var $input = $('#adminMenuSearchInput');
+        if (!$input.length) {
+            return;
+        }
+        $input.val('');
+        $('#adminMenuSearchClear').removeClass('is-visible');
+        restoreMenuSearchState();
+    }
+
+    function applyMenuSearch() {
+        var $input = $('#adminMenuSearchInput');
+        if (!$input.length) {
+            return;
+        }
+        var raw = $input.val() || '';
+        $('#adminMenuSearchClear').toggleClass('is-visible', raw !== '');
+        var q = raw.replace(/\s+/g, ' ').trim().toLowerCase();
+        if (q === '') {
+            restoreMenuSearchState();
+            return;
+        }
+        if (!__menuSearchSaved) {
+            __menuSearchSaved = $('.admin-sidebar__body .admin-menu-group').map(function () {
+                var $group = $(this);
+                var $header = $group.children('.admin-menu-group__header');
+                return {
+                    header: $header,
+                    body: $group.children('.admin-menu-group__body'),
+                    open: $header.hasClass('is-open')
+                };
+            }).get();
+        }
+
+        var matchedAny = false;
+        var titles = [];
+        var currentTitle = null;
+
+        $('.admin-sidebar__body').children().each(function () {
+            var $el = $(this);
+            if ($el.hasClass('admin-menu-title')) {
+                currentTitle = { el: $el, keep: false };
+                titles.push(currentTitle);
+                return;
+            }
+            if ($el.hasClass('admin-menu-item')) {
+                var hit = ($el.text() || '').toLowerCase().indexOf(q) !== -1;
+                $el.toggleClass('is-search-hidden', !hit);
+                if (hit) {
+                    matchedAny = true;
+                    if (currentTitle) currentTitle.keep = true;
+                }
+                return;
+            }
+            if ($el.hasClass('admin-menu-group')) {
+                var $header = $el.children('.admin-menu-group__header');
+                var $groupBody = $el.children('.admin-menu-group__body');
+                var headerHit = ($header.text() || '').toLowerCase().indexOf(q) !== -1;
+                var groupHit = false;
+                $groupBody.children('.admin-menu-item').each(function () {
+                    var $item = $(this);
+                    var itemHit = headerHit || (($item.text() || '').toLowerCase().indexOf(q) !== -1);
+                    $item.toggleClass('is-search-hidden', !itemHit);
+                    if (itemHit) {
+                        groupHit = true;
+                    }
+                });
+                $el.toggleClass('is-search-hidden', !groupHit);
+                if (groupHit) {
+                    matchedAny = true;
+                    if (currentTitle) currentTitle.keep = true;
+                    $header.addClass('is-open');
+                    $groupBody.addClass('is-open').css('display', 'block');
+                }
+            }
+        });
+
+        titles.forEach(function (t) {
+            t.el.toggleClass('is-search-hidden', !t.keep);
+        });
+        $('#adminMenuSearchEmpty').toggleClass('is-visible', !matchedAny);
+    }
+
+    function isEditableTarget(el) {
+        if (!el) {
+            return false;
+        }
+        var tag = (el.tagName || '').toUpperCase();
+        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!el.isContentEditable;
+    }
+
+    function bindMenuSearch() {
+        var $input = $('#adminMenuSearchInput');
+        if (!$input.length) {
+            return;
+        }
+
+        $input.off('.adminMenuSearch')
+            .on('input.adminMenuSearch', applyMenuSearch)
+            .on('keydown.adminMenuSearch', function (e) {
+                if (e.key === 'Escape') {
+                    if (($(this).val() || '') !== '') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        resetMenuSearch();
+                    } else {
+                        $(this).blur();
+                    }
+                }
+            });
+
+        $('#adminMenuSearchClear').off('.adminMenuSearch').on('click.adminMenuSearch', function () {
+            resetMenuSearch();
+            $input.focus();
+        });
+
+        // 快捷键：Ctrl/Cmd+K 或 / 聚焦搜索框；侧栏折叠 / 移动端关闭时先展开
+        $(document).off('keydown.adminMenuSearch').on('keydown.adminMenuSearch', function (e) {
+            var key = e.key || '';
+            var isK = (e.ctrlKey || e.metaKey) && !e.altKey && (key === 'k' || key === 'K');
+            var isSlash = !e.ctrlKey && !e.metaKey && !e.altKey && key === '/' && !isEditableTarget(e.target);
+            if ((!isK && !isSlash) || isEditableTarget(e.target)) {
+                return;
+            }
+            e.preventDefault();
+            var $sidebar = $('#adminSidebar');
+            if ($(window).width() <= 1024) {
+                $sidebar.addClass('is-open');
+                $('#adminOverlay').addClass('is-visible');
+            } else if ($sidebar.hasClass('is-collapsed')) {
+                $sidebar.removeClass('is-collapsed');
+                $(document.body).removeClass('sidebar-pre-collapsed');
+                document.cookie = 'admin_sidebar_collapsed=0; path=/';
+            }
+            var input = document.getElementById('adminMenuSearchInput');
+            if (input) {
+                input.focus();
+                input.select();
+            }
+        });
+    }
+
+    /**
      * 移动端收起侧栏与遮罩
      */
     function closeMobileSidebar() {
@@ -340,6 +508,7 @@
         $(document).on('pjax:click', function (event, options) {
             var link = (options && options.target) || event.target;
             if ($(link).closest('.admin-sidebar').length) {
+                resetMenuSearch();
                 closeMobileSidebar();
             }
         });
@@ -372,6 +541,7 @@
         });
 
         $(document).on('pjax:success', function (event, data, status, xhr, options) {
+            resetMenuSearch();
             setActiveMenu(options.url);
             closeMobileSidebar();
             // 更新工具栏标题
@@ -516,6 +686,7 @@
     $(function () {
         initMenuState();
         bindMenuToggle();
+        bindMenuSearch();
         bindSidebarToggle();
         bindUserMenu();
         bindLangSwitch();
