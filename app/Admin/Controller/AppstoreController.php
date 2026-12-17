@@ -609,7 +609,11 @@ final class AppstoreController extends BaseAdminController
             : dirname(__DIR__) . '/View/appstore.php';
 
         if ($this->request->isPjax()) {
+            // Pjax 响应必须带上 #adminContent 容器：前端 pjax 以 fragment=#adminContent 提取片段，
+            // 少了这层包裹会提取失败并退化成整页刷新（过程中出现短暂无样式）。
+            echo '<div id="adminContent" class="admin-content">';
             require $appstoreView;
+            echo '</div>';
             return;
         }
 

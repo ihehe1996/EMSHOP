@@ -22,8 +22,11 @@ final class AppOrderController extends BaseAdminController
         }
 
         if ($this->request->isPjax()) {
-            // 旧页面 Pjax 分支就是直接 include 视图（视图自带内容区结构），保持一致
+            // 与其他后台页面一致：Pjax 片段必须包裹 #adminContent，否则前端提取不到 fragment
+            // 会退化成整页刷新。
+            echo '<div id="adminContent" class="admin-content">';
             $this->render('app_order');
+            echo '</div>';
             return;
         }
 

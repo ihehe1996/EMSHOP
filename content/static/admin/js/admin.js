@@ -594,7 +594,19 @@
             target.href = options.url;
             if (target.pathname === (window.EM_ADMIN_PATH || '/admin') + '/home') {
                 ensureDashboardCss();
-            } else {
+            }
+        });
+
+        // 离开控制台时在内容被替换的同一刻再卸载 dashboard.css：
+        // 若在 pjax:start（请求刚发出）就卸载，请求返回前旧的控制台内容仍显示在页面上，
+        // 会短暂变成无样式；放到 beforeReplace 可保证不会出现无样式的那一帧。
+        $(document).on('pjax:beforeReplace', function (event, contents, options) {
+            if (!options || !options.url) {
+                return;
+            }
+            var target = document.createElement('a');
+            target.href = options.url;
+            if (target.pathname !== (window.EM_ADMIN_PATH || '/admin') + '/home') {
                 removeDashboardCss();
             }
         });
