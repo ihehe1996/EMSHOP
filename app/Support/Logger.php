@@ -32,7 +32,8 @@ namespace App\Support;
  *
  * 设计约束：
  *   - 任何情况下都不抛异常、不影响业务主流程；
- *   - 不做字段脱敏：日志内容原样记录，访问控制由站点负责
+ *   - 敏感字段脱敏：密码/密钥/令牌/签名/Cookie/Authorization 等通过字段名识别并替换为 ***，
+ *     请求行 URI 里的敏感查询参数同样打码；其余内容原样记录，访问控制由站点负责
  *     （logs 已配 web.config / .htaccess 拦截，直连返回 404）；
  *   - 只做 UTF-8 清洗，不截断长度（便于事后完整还原请求与堆栈）；
  *   - 方法签名对齐 PSR-3 的 debug/info/warning/error + context，
@@ -231,10 +232,11 @@ final class Logger
      * 只在 HTTP 请求下生效（CLI / 常驻 worker 跳过）。在 shutdown 阶段写，
      * 所以能拿到最终状态码和总耗时，未捕获异常也能记到。
      *
-     * 记录内容：方法 + 主机 + URI -> 状态码、耗时、操作者、是否 Ajax，
-     * 以及请求头（含 Cookie）和请求参数（GET / POST / JSON body / 上传文件元信息）。
+     * 记录内容：方法 + 主机 + URI -> 状态码、耗时、操作者、会话指纹、是否 Ajax，
+     * 以及请求头、请求参数（GET / POST / JSON body / 上传文件元信息）。
      *
-     * 请求头与参数都原样记录（不做字段打码、不截断）；
+     * 敏感字段（Cookie 整个值、Authorization、password/token/secret/sign 等字段）
+     * 一律脱敏为 ***，URI 查询串里的敏感参数同样打码；其余内容不截断。
      * 上传文件只记字段名、文件名、大小、MIME，不记内容。
      *
      * 访问日志及其参数/请求头始终记录，没有开关。
@@ -257,13 +259,14 @@ final class Logger
             try {
                 $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
                 $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
-                $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+                $uri = self::maskUri((string) ($_SERVER['REQUEST_URI'] ?? ''));
 
                 $status = function_exists('http_response_code') ? (int) http_response_code() : 0;
 
                 $context = [
-                    'ms'  => round((microtime(true) - $start) * 1000, 1),
-                    'uid' => self::requestUser(),
+                    'ms'   => round((microtime(true) - $start) * 1000, 1),
+                    'uid'  => self::requestUser(),
+                    'sess' => self::sessionFingerprint(),
                 ];
                 if (!empty($_SERVER['HTTP_X_REQUESTED_WITH'])) {
                     $context['ajax'] = 1;
@@ -306,7 +309,37 @@ final class Logger
     }
 
     /**
-     * 收集本次请求的请求头，原样记录（含 Cookie / Authorization 等）。
+     * 请求所属会话的不可逆指纹，用于在 Cookie 打码后仍能把同一会话的多个请求串起来。
+     *
+     * 来源优先级：PHP session_id → session cookie 原值 → 游客签名 cookie 原值。
+     * 只保留 sha256 前 12 位；原始 session/游客凭据不落盘，也无法从指纹反推。
+     * 注意登录/退出会 session_regenerate_id，指纹随之更换（旧会话的请求仍用旧指纹）。
+     */
+    private static function sessionFingerprint(): string
+    {
+        $raw = '';
+        $sid = session_id();
+        if ($sid !== '') {
+            $raw = 'sid:' . $sid;
+        } else {
+            $name = session_name();
+            $cookie = $name !== '' ? (string) ($_COOKIE[$name] ?? '') : '';
+            if ($cookie !== '') {
+                $raw = 'sid:' . $cookie;
+            } elseif (!empty($_COOKIE['em_guest_token_v2'])) {
+                $raw = 'guest:' . (string) $_COOKIE['em_guest_token_v2'];
+            }
+        }
+
+        if ($raw === '') {
+            return '-';
+        }
+
+        return substr(hash('sha256', 'em_reqlog|' . $raw), 0, 12);
+    }
+
+    /**
+     * 收集本次请求的请求头（Cookie / Authorization 等敏感头已脱敏）。
      *
      * 从 $_SERVER 还原：HTTP_* 转回原始头名，另补 Content-Type / Content-Length。
      * 始终记录。
@@ -331,7 +364,16 @@ final class Logger
 
             // HTTP_USER_AGENT → User-Agent
             $name = ucwords(strtolower(str_replace('_', '-', $name)), '-');
-            $headers[$name] = self::truncateParam($value);
+            $lower = strtolower($name);
+            if ($lower === 'cookie' || $lower === 'set-cookie') {
+                // Cookie 里是会话凭据，整个值不落盘
+                $headers[$name] = '***';
+            } else {
+                $masked = LogSanitizer::maskFields([
+                    $name => LogSanitizer::maskAssignments(self::truncateParam($value)),
+                ]);
+                $headers[$name] = (string) ($masked[$name] ?? '***');
+            }
 
             if (count($headers) >= 40) {
                 break;
@@ -373,7 +415,9 @@ final class Logger
                 // json_encode 把整段降级成 null，先洗成合法 UTF-8 再处理
                 $raw = self::scrubUtf8($raw);
                 $decoded = json_decode($raw, true);
-                $params['post'] = is_array($decoded) ? self::normalizeParams($decoded) : self::truncateParam($raw);
+                $params['post'] = is_array($decoded)
+                    ? self::normalizeParams($decoded)
+                    : LogSanitizer::maskAssignments(self::truncateParam($raw));
             }
         }
 
@@ -386,7 +430,7 @@ final class Logger
     }
 
     /**
-     * 递归规范化参数：UTF-8 清洗，不截断，不做字段打码。
+     * 递归规范化参数：UTF-8 清洗、敏感字段脱敏，不截断。
      *
      * @param array<mixed> $params
      * @return array<mixed>
@@ -401,10 +445,15 @@ final class Logger
         foreach ($params as $key => $value) {
             $name = self::scrubUtf8((string) $key);
 
+            if (LogSanitizer::isSensitiveKey($name)) {
+                $out[$name] = ($value === null || $value === '' || $value === []) ? $value : '***';
+                continue;
+            }
+
             if (is_array($value)) {
                 $out[$name] = self::normalizeParams($value, $depth + 1);
             } elseif (is_string($value)) {
-                $out[$name] = self::truncateParam($value);
+                $out[$name] = LogSanitizer::maskAssignments(self::truncateParam($value));
             } elseif (is_int($value) || is_float($value) || is_bool($value) || $value === null) {
                 $out[$name] = $value;
             } else {
@@ -413,6 +462,46 @@ final class Logger
         }
 
         return $out;
+    }
+
+    /**
+     * 给 URI 查询串里的敏感参数打码（如 /notify?...&sign=xxx、?token=xxx）。
+     *
+     * 参数名按 rawurldecode 后匹配敏感字段规则；值统一替换为 ***，路径部分不动。
+     */
+    private static function maskUri(string $uri): string
+    {
+        $pos = strpos($uri, '?');
+        if ($pos === false) {
+            return $uri;
+        }
+
+        $path = substr($uri, 0, $pos);
+        $query = substr($uri, $pos + 1);
+        if ($query === '') {
+            return $uri;
+        }
+
+        $parts = [];
+        foreach (explode('&', $query) as $pair) {
+            if ($pair === '') {
+                continue;
+            }
+            $eq = strpos($pair, '=');
+            if ($eq === false) {
+                $parts[] = $pair;
+                continue;
+            }
+            $name = substr($pair, 0, $eq);
+            $value = substr($pair, $eq + 1);
+            if ($value !== '' && LogSanitizer::isSensitiveKey(rawurldecode($name))) {
+                $parts[] = $name . '=***';
+            } else {
+                $parts[] = $pair;
+            }
+        }
+
+        return $path . '?' . implode('&', $parts);
     }
 
     /**
@@ -459,7 +548,8 @@ final class Logger
             $name = is_string($key) ? self::scrubUtf8($key) : $key;
 
             if (is_string($value)) {
-                $out[$name] = self::scrubUtf8($value);
+                // 值本身可能是 JSON/查询串文本（如上游报文），同样做一次敏感赋值屏蔽
+                $out[$name] = LogSanitizer::maskAssignments(self::scrubUtf8($value));
             } elseif (is_array($value)) {
                 $out[$name] = self::scrubContext($value, $depth + 1);
             } else {
@@ -642,16 +732,20 @@ final class Logger
                 return;
             }
 
+            // 先清洗非法 UTF-8，再屏蔽消息里的 password=xxx / token: xxx 等敏感赋值
+            $safeMessage = LogSanitizer::maskAssignments(self::scrubUtf8($message));
+
             $line = '[' . date('Y-m-d H:i:s', $now) . '] [' . strtoupper($level) . ']'
                 . ($tag !== '' ? ' [' . $tag . ']' : '')
                 . ' [req:' . self::requestId() . ']'
                 . ' [' . self::clientIp() . '] '
-                . self::scrubUtf8($message);
+                . $safeMessage;
 
             if ($context !== []) {
-                // 非法 UTF-8 会让 json_encode 把整个值降级成 null，先洗一遍
+                // 非法 UTF-8 会让 json_encode 把整个值降级成 null，先洗一遍；
+                // 再按字段名屏蔽密码/密钥/令牌等敏感上下文。
                 $json = json_encode(
-                    self::scrubContext($context),
+                    LogSanitizer::maskFields(self::scrubContext($context)),
                     JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR
                 );
                 if (is_string($json) && $json !== '') {

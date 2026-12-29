@@ -32,7 +32,7 @@ final class LogSanitizer
 
         // ① 先处理 key=value / key: value 形式的敏感赋值，
         //    否则密码、令牌会原样留下（后续规则认不出它们）
-        $message = $this->maskAssignments($message);
+        $message = self::maskAssignments($message);
 
         // ② 订单号：20 位纯数字（YmdHis + 6 位随机），充值单是 R + 数字
         //    保留前 4 位与后 2 位，中间打码 —— 既不泄露凭据，又能肉眼对上是哪一单
@@ -76,7 +76,7 @@ final class LogSanitizer
      * 键名允许被引号包住（JSON：`"token":"xxx"`、`'password': 'xxx'`），
      * 否则 Logger 结构化写入的 context 里的密钥会漏网。
      */
-    private function maskAssignments(string $message): string
+    public static function maskAssignments(string $message): string
     {
         $keywords = 'password|passwd|pwd|secret|token|api_key|apikey|private_key|app_secret|sign|signature|card_pwd|key';
 
@@ -85,5 +85,59 @@ final class LogSanitizer
             '$1$2***',
             $message
         ) ?? $message;
+    }
+
+    /**
+     * 字段名是否属于敏感字段（密码/密钥/令牌/签名/会话/Cookie 等）。
+     *
+     * 用于日志里的结构化数据：请求头、GET/POST/JSON 参数、Logger 的 context、
+     * 系统日志的 detail 等。字段名归一化（小写、- 和空格转 _）后按词边界匹配，
+     * 避免把 author / design 这类普通字段误判。
+     */
+    public static function isSensitiveKey(string $key): bool
+    {
+        $normalized = strtolower(str_replace(['-', ' ', '.'], '_', $key));
+        if ($normalized === '') {
+            return false;
+        }
+        // 公开标识例外：插件 slug 可以出现在日志里用来定位问题
+        if ($normalized === 'plugin_key') {
+            return false;
+        }
+
+        return preg_match(
+            '/(?:^|_)(?:pass|passwd|pwd|password|secret|token|cookie|authorization|auth|salt|session|csrf|sign|signature|key|remember|credential)(?:$|_)/i',
+            $normalized
+        ) === 1;
+    }
+
+    /**
+     * 递归屏蔽数组里的敏感字段值（替换成 ***，保持数组结构不变）。
+     *
+     * 敏感字段名命中的整个值（包括数组）都会被替换；空值保持原样，
+     * 方便排障时区分「没传」和「传了但被脱敏」。
+     *
+     * @param mixed $data
+     * @return mixed
+     */
+    public static function maskFields(mixed $data, int $depth = 0): mixed
+    {
+        if (!is_array($data)) {
+            return $data;
+        }
+        if ($depth > 6) {
+            return '***';
+        }
+
+        $masked = [];
+        foreach ($data as $k => $v) {
+            if (is_string($k) && self::isSensitiveKey($k)) {
+                $masked[$k] = ($v === null || $v === '' || $v === []) ? $v : '***';
+                continue;
+            }
+            $masked[$k] = is_array($v) ? self::maskFields($v, $depth + 1) : $v;
+        }
+
+        return $masked;
     }
 }

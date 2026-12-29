@@ -222,6 +222,59 @@ final class Database
     }
 
     /**
+     * SQL 执行失败时落一条 warning 到文件日志（不依赖数据库，写入失败不影响业务）。
+     *
+     * 记录操作名、驱动、异常类型/消息、PDO errorInfo、归一化 SQL、脱敏后的绑定参数，
+     * 以及是否处于事务中、当前请求方法和 URI（Logger 写入时会对 URI 里的敏感参数再做一次屏蔽）。
+     * 敏感参数沿用 buildSqlDebug()/maskParams() 的规则：键名命中敏感词或值特征像哈希/令牌都会打码。
+     * 只写文件日志（Logger），绝不写库，避免数据库故障时日志再触发一次 SQL 异常。
+     *
+     * @param array<string, mixed> $params
+     */
+    private function logSqlException(string $operation, \Throwable $e, string $sql, array $params = []): void
+    {
+        try {
+            if (!class_exists(\App\Support\Logger::class)) {
+                return;
+            }
+
+            $debug = $this->buildSqlDebug($sql, $params);
+
+            $errorInfo = null;
+            if ($e instanceof \PDOException && property_exists($e, 'errorInfo') && is_array($e->errorInfo)) {
+                $errorInfo = [
+                    'sqlstate'    => (string) ($e->errorInfo[0] ?? ''),
+                    'driver_code' => (string) ($e->errorInfo[1] ?? ''),
+                    'driver_msg'  => (string) ($e->errorInfo[2] ?? ''),
+                ];
+            } elseif ($e instanceof \mysqli_sql_exception) {
+                $errorInfo = [
+                    'sqlstate'    => method_exists($e, 'getSqlState') ? (string) $e->getSqlState() : '',
+                    'driver_code' => (string) $e->getCode(),
+                    'driver_msg'  => (string) $e->getMessage(),
+                ];
+            }
+
+            \App\Support\Logger::warning('SQL 执行异常', [
+                'operation'      => $operation,
+                'driver'         => (string) ($debug['driver'] ?? 'unknown'),
+                'exception'      => get_class($e),
+                'error'          => mb_substr($e->getMessage(), 0, 500),
+                'error_info'     => $errorInfo,
+                'sql'            => (string) ($debug['sql'] ?? ''),
+                'params'         => $debug['params'] ?? [],
+                'in_transaction' => $this->transactionDepth > 0,
+                'request'        => [
+                    'method' => (string) ($_SERVER['REQUEST_METHOD'] ?? ''),
+                    'uri'    => (string) ($_SERVER['REQUEST_URI'] ?? ''),
+                ],
+            ]);
+        } catch (\Throwable $ignore) {
+            // 日志失败不影响异常继续向上抛
+        }
+    }
+
+    /**
      * @param array<string, mixed> $params
      */
     private function throwSqlContextException(string $operation, \Throwable $e, string $sql, array $params = []): void
@@ -448,6 +501,7 @@ final class Database
                 return is_array($rows) ? $rows : [];
             });
         } catch (\Throwable $e) {
+            $this->logSqlException('query()', $e, $sql, $params);
             $this->throwSqlContextException('query()', $e, $sql, $params);
             return [];
         }
@@ -478,6 +532,7 @@ final class Database
                 return (int) $stmt->rowCount();
             });
         } catch (\Throwable $e) {
+            $this->logSqlException('execute()', $e, $sql, $params);
             $this->throwSqlContextException('execute()', $e, $sql, $params);
             return 0;
         }
@@ -497,6 +552,7 @@ final class Database
                 }
                 return $this->connect(true)->exec($sql) !== false;
             } catch (\Throwable $e) {
+                $this->logSqlException('statement(withoutDatabase)', $e, $sql, []);
                 $this->throwSqlContextException('statement(withoutDatabase)', $e, $sql, []);
                 return false;
             }
@@ -510,6 +566,7 @@ final class Database
                 return $this->connect()->exec($sql) !== false;
             });
         } catch (\Throwable $e) {
+            $this->logSqlException('statement()', $e, $sql, []);
             $this->throwSqlContextException('statement()', $e, $sql, []);
             return false;
         }
@@ -579,6 +636,7 @@ final class Database
             // 传具名 $data，让 maskParams 能按字段名识别 password / token 等敏感列；
             // 传 ['__values' => $values] 会丢掉键名，短密钥（如 40 字符以内的签名）
             // 就绕过了值特征兜底，明文进异常消息与日志。
+            $this->logSqlException('insert()', $e, $sql, $data);
             $this->throwSqlContextException('insert()', $e, $sql, $data);
             return 0;
         }

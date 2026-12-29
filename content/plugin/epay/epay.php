@@ -1,7 +1,7 @@
 <?php
 /**
 Plugin Name: 易支付
-Version: 1.0.2
+Version: 1.0.3
 Plugin URL:
 Description: 易支付聚合支付插件，支持支付宝、微信、QQ钱包，可选页面跳转或API下单模式。
 Author: EMSHOP
@@ -294,8 +294,8 @@ function epay_gateway_request_json(string $url, array $params): array
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 8,
         CURLOPT_TIMEOUT        => 15,
-        CURLOPT_SSL_VERIFYPEER => false,
-        CURLOPT_SSL_VERIFYHOST => 0,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_HTTPHEADER     => [
             'Accept: application/json,text/plain,*/*',
             'Content-Type: application/x-www-form-urlencoded; charset=UTF-8',
@@ -454,21 +454,6 @@ addAction('payment_notify_epay', function (array $data): void {
             exit;
         }
 
-        // 幂等短路：已支付 = 网关重复投递，按成功处理
-        if ((string) ($recharge['status'] ?? '') === \App\Model\UserRechargeModel::STATUS_PAID) {
-            echo 'success';
-            exit;
-        }
-        // 非 pending 且未支付（如 cancelled）：客户已经付了钱，但充值单不在可入账状态。
-        // 不能静默当成功 —— 那会让网关停止重投、款项被吞掉且余额永不入账。
-        // 回 fail 让网关继续重投并留下告警，由人工对账。
-        if ((string) ($recharge['status'] ?? '') !== \App\Model\UserRechargeModel::STATUS_PENDING) {
-            epay_log('充值单 #' . (int) $recharge['id'] . ' 当前状态 ' . ($recharge['status'] ?? '')
-                . '，但收到支付成功通知，需人工对账');
-            echo 'fail';
-            exit;
-        }
-
         $paymentCode = (string) ($recharge['payment_code'] ?? '');
         $tradeAmount = (int) ($recharge['amount'] ?? 0);
     } else {
@@ -483,25 +468,12 @@ addAction('payment_notify_epay', function (array $data): void {
             exit;
         }
 
-        // 幂等短路：已支付 = 网关重复投递，直接按成功回应。
-        if ((string) ($order['status'] ?? '') === 'paid') {
-            echo 'success';
-            exit;
-        }
-        // 非 pending 且未支付（expired / cancelled / failed / refunded 等）：客户已经付了钱，
-        // 但订单不在可入账状态。**不能**静默当成功 —— 那会让网关停止重投，款项被吞掉，
-        // 既没有支付流水也不发货、更不退款。回 fail 让网关继续重投并留下告警，由人工对账。
-        if ((string) ($order['status'] ?? '') !== 'pending') {
-            epay_log('订单 ' . ($order['order_no'] ?? '') . ' 当前状态 ' . ($order['status'] ?? '')
-                . '，但收到支付成功通知，需人工对账');
-            echo 'fail';
-            exit;
-        }
-
         $paymentCode = (string) ($order['payment_code'] ?? '');
         $tradeAmount = (int) ($order['pay_amount'] ?? 0);
     }
 
+    // 先验签，再做任何状态判定与响应：未授权请求无法探测订单支付状态，
+    // 也不会因为订单非 pending 而误报「需人工对账」。
     $conf = epay_get_channel_config($paymentCode);
     if ($conf === null) {
         echo 'fail';
@@ -533,8 +505,43 @@ addAction('payment_notify_epay', function (array $data): void {
     $tradeNo = (string) ($data['trade_no'] ?? '');
 
     if ($isRecharge) {
+        // 幂等短路：已支付 = 网关重复投递，按成功处理
+        if ((string) ($recharge['status'] ?? '') === \App\Model\UserRechargeModel::STATUS_PAID) {
+            echo 'success';
+            exit;
+        }
+        // 非 pending 且未支付（如 cancelled）：客户已经付了钱，但充值单不在可入账状态。
+        // 不能静默当成功 —— 那会让网关停止重投、款项被吞掉且余额永不入账。
+        // 回 fail 让网关继续重投并留下告警，由人工对账。
+        if ((string) ($recharge['status'] ?? '') !== \App\Model\UserRechargeModel::STATUS_PENDING) {
+            epay_log('充值单 #' . (int) $recharge['id'] . ' 当前状态 ' . ($recharge['status'] ?? '')
+                . '，但收到支付成功通知，需人工对账');
+            echo 'fail';
+            exit;
+        }
+
         $ok = app(\App\Model\UserRechargeModel::class)->markPaid((int) $recharge['id'], $tradeNo);
         echo $ok ? 'success' : 'fail';
+        exit;
+    }
+
+    // 已付款之后的任意状态（paid/delivering/delivered/completed/delivery_failed/
+    // refunding/refunded）：网关重复或延迟投递，验签与金额都通过就按成功应答，
+    // 否则网关会一直重试并反复写「需人工对账」告警。
+    if (in_array((string) ($order['status'] ?? ''), [
+        'paid', 'delivering', 'delivered', 'completed', 'delivery_failed', 'refunding', 'refunded',
+    ], true)) {
+        echo 'success';
+        exit;
+    }
+
+    // 非 pending 且未付款（expired / cancelled / failed）：客户已经付了钱，
+    // 但订单不在可入账状态。**不能**静默当成功 —— 那会让网关停止重投，款项被吞掉，
+    // 既没有支付流水也不发货、更不退款。回 fail 让网关继续重投并留下告警，由人工对账。
+    if ((string) ($order['status'] ?? '') !== 'pending') {
+        epay_log('订单 ' . ($order['order_no'] ?? '') . ' 当前状态 ' . ($order['status'] ?? '')
+            . '，但收到支付成功通知，需人工对账');
+        echo 'fail';
         exit;
     }
 

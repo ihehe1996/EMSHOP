@@ -79,6 +79,9 @@ final class SystemLogModel extends Model
             }
         }
 
+        // detail 里可能带回调参数、配置等，落库前按字段名屏蔽密码/密钥/令牌/签名
+        $safeDetail = $detail ? \App\Support\LogSanitizer::maskFields($detail) : [];
+
         $sql = sprintf(
             'INSERT INTO `%s` (`level`, `type`, `action`, `message`, `detail`, `user_id`, `username`, `ip`, `user_agent`, `created_at`)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
@@ -90,7 +93,7 @@ final class SystemLogModel extends Model
             $type,
             mb_substr($action, 0, 100),
             mb_substr($message, 0, 500),
-            $detail ? \json_encode($detail, JSON_UNESCAPED_UNICODE) : null,
+            $safeDetail ? \json_encode($safeDetail, JSON_UNESCAPED_UNICODE) : null,
             $userId,
             mb_substr((string) $username, 0, 64),
             $this->getClientIp(),
@@ -105,7 +108,7 @@ final class SystemLogModel extends Model
         // 普通 info 不进文件，避免把审计流水写成噪音；写文件失败不影响业务。
         if ($level === 'warning' || $level === 'error') {
             try {
-                \App\Support\Logger::log($level, '[' . $type . '] ' . $action . ': ' . $message, $detail + [
+                \App\Support\Logger::log($level, '[' . $type . '] ' . $action . ': ' . $message, $safeDetail + [
                     'user_id'  => $userId,
                     'username' => $username,
                 ]);

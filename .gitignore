@@ -4,6 +4,7 @@ tmp
 .cursor/
 .claude/
 .agents/
+.openidea/
 CLAUDE.md
 AGENTS.md
 
